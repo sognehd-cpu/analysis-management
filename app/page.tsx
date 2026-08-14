@@ -3,75 +3,117 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
+/* =========================================
+   데이터 타입
+========================================= */
+
 type Request = {
   id: number;
+
   name: string;
+
   lot_number: string;
+
   supplier: string | null;
+
   request_date: string;
 
-  // 기존 Supabase의 analysis_info 컬럼을
-  // 화면에서는 "비고"로 사용
+  /*
+   * 기존 Supabase 컬럼
+   *
+   * 화면에서는 "비고"로 사용
+   */
   analysis_info: string | null;
 
-  // 기존 Supabase의 result_status 컬럼
+  /*
+   * 기존 Supabase 컬럼
+   *
+   * 합격 / 불합격
+   */
   result_status: string | null;
 
   analysis_completed_at: string | null;
+
   disposal_due_date: string | null;
+
   disposed_at: string | null;
 
   status: string;
 };
 
 /* =========================================
-   날짜
+   날짜 함수
 ========================================= */
 
+/*
+ * 의뢰일 + 4개월
+ */
 function addFourMonths(dateString: string) {
-  const date = new Date(dateString + "T00:00:00");
+  const date = new Date(
+    dateString + "T00:00:00"
+  );
 
-  date.setMonth(date.getMonth() + 4);
+  date.setMonth(
+    date.getMonth() + 4
+  );
 
-  return date.toISOString().split("T")[0];
+  return date
+    .toISOString()
+    .split("T")[0];
 }
 
-function getYearMonth(dateString: string) {
-  return dateString.substring(0, 7);
+/*
+ * YYYY-MM
+ */
+function getYearMonth(
+  dateString: string
+) {
+  return dateString.substring(
+    0,
+    7
+  );
 }
 
+/*
+ * 현재 YYYY-MM
+ */
 function getCurrentYearMonth() {
   const today = new Date();
 
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(
-    2,
-    "0"
-  );
+  const year =
+    today.getFullYear();
+
+  const month = String(
+    today.getMonth() + 1
+  ).padStart(2, "0");
 
   return `${year}-${month}`;
 }
 
 /* =========================================
-   상태
+   화면 상태
 ========================================= */
 
-function getDisplayStatus(item: Request) {
+function getDisplayStatus(
+  item: Request
+) {
   /*
-   * 폐기완료
+   * 이미 폐기한 경우
    */
-
-  if (item.status === "DISPOSED") {
+  if (
+    item.status ===
+    "DISPOSED"
+  ) {
     return "폐기완료";
   }
 
   /*
-   * 분석완료 후 폐기예정월이
-   * 현재 월이거나 지난 경우
+   * 분석완료이고
+   * 폐기예정일이 있는 경우
    */
-
   if (
-    item.status === "COMPLETED" &&
+    item.status ===
+      "COMPLETED" &&
     item.disposal_due_date
   ) {
     const currentMonth =
@@ -82,7 +124,14 @@ function getDisplayStatus(item: Request) {
         item.disposal_due_date
       );
 
-    if (currentMonth >= disposalMonth) {
+    /*
+     * 폐기예정월이 현재월과 같거나
+     * 이전이면 폐기예정
+     */
+    if (
+      currentMonth >=
+      disposalMonth
+    ) {
       return "폐기예정";
     }
   }
@@ -90,15 +139,16 @@ function getDisplayStatus(item: Request) {
   /*
    * 분석완료
    */
-
-  if (item.status === "COMPLETED") {
+  if (
+    item.status ===
+    "COMPLETED"
+  ) {
     return "분석완료";
   }
 
   /*
-   * 기본
+   * 그 외
    */
-
   return "분석대기";
 }
 
@@ -107,78 +157,138 @@ function getDisplayStatus(item: Request) {
 ========================================= */
 
 export default function Home() {
-  const [requests, setRequests] =
-    useState<Request[]>([]);
+  /* =======================================
+     목록
+  ======================================= */
 
-  const [loading, setLoading] =
-    useState(true);
+  const [
+    requests,
+    setRequests,
+  ] = useState<Request[]>([]);
 
-  const [showForm, setShowForm] =
-    useState(false);
+  const [
+    loading,
+    setLoading,
+  ] = useState(true);
 
-  const [showResultForm, setShowResultForm] =
-    useState(false);
+  /* =======================================
+     창
+  ======================================= */
 
-  const [editingId, setEditingId] =
-    useState<number | null>(null);
+  const [
+    showForm,
+    setShowForm,
+  ] = useState(false);
 
-  const [selectedId, setSelectedId] =
-    useState<number | null>(null);
+  const [
+    showResultForm,
+    setShowResultForm,
+  ] = useState(false);
 
-  /* =========================================
+  /* =======================================
+     수정 ID
+  ======================================= */
+
+  const [
+    editingId,
+    setEditingId,
+  ] = useState<number | null>(
+    null
+  );
+
+  /* =======================================
+     분석결과 선택 ID
+  ======================================= */
+
+  const [
+    selectedId,
+    setSelectedId,
+  ] = useState<number | null>(
+    null
+  );
+
+  /* =======================================
      기본정보
-  ========================================= */
+  ======================================= */
 
-  const [name, setName] = useState("");
+  const [
+    name,
+    setName,
+  ] = useState("");
 
-  const [lotNumber, setLotNumber] =
-    useState("");
+  const [
+    lotNumber,
+    setLotNumber,
+  ] = useState("");
 
-  const [supplier, setSupplier] =
-    useState("");
+  const [
+    supplier,
+    setSupplier,
+  ] = useState("");
 
-  const [requestDate, setRequestDate] =
-    useState("");
+  const [
+    requestDate,
+    setRequestDate,
+  ] = useState("");
 
-  /* =========================================
+  /* =======================================
      비고
 
-     기존 Supabase의 analysis_info 컬럼 사용
-  ========================================= */
+     ★ 기존 analysis_info 컬럼 사용
+  ======================================= */
 
-  const [analysisInfo, setAnalysisInfo] =
-    useState("");
+  const [
+    analysisInfo,
+    setAnalysisInfo,
+  ] = useState("");
 
-  /* =========================================
-     판정
-
+  /* =======================================
      합격 / 불합격
-  ========================================= */
+  ======================================= */
 
-  const [resultStatus, setResultStatus] =
-    useState("");
+  const [
+    resultStatus,
+    setResultStatus,
+  ] = useState("");
 
-  const [message, setMessage] =
-    useState("");
+  /* =======================================
+     메시지
+  ======================================= */
+
+  const [
+    message,
+    setMessage,
+  ] = useState("");
 
   /* =========================================
-     데이터 불러오기
+     최초 데이터 로딩
   ========================================= */
 
   useEffect(() => {
     loadRequests();
   }, []);
 
+  /* =========================================
+     데이터 불러오기
+  ========================================= */
+
   async function loadRequests() {
     setLoading(true);
 
-    const { data, error } =
-      await supabase
-        .from("analysis_requests")
-        .select("*")
-        .order("created_at", {
+    const {
+      data,
+      error,
+    } = await supabase
+      .from(
+        "analysis_requests"
+      )
+      .select("*")
+      .order(
+        "created_at",
+        {
           ascending: false,
-        });
+        }
+      );
 
     if (error) {
       setMessage(
@@ -186,22 +296,30 @@ export default function Home() {
           error.message
       );
     } else {
-      setRequests(data || []);
+      setRequests(
+        (data || []) as Request[]
+      );
     }
 
     setLoading(false);
   }
 
   /* =========================================
-     기본정보 초기화
+     폼 초기화
   ========================================= */
 
   function clearForm() {
     setName("");
+
     setLotNumber("");
+
     setSupplier("");
+
     setRequestDate("");
 
+    /*
+     * 비고 초기화
+     */
     setAnalysisInfo("");
 
     setEditingId(null);
@@ -213,7 +331,7 @@ export default function Home() {
 
   async function addRequest() {
     /*
-     * 필수 입력 확인
+     * 필수값
      */
 
     if (
@@ -232,30 +350,39 @@ export default function Home() {
        수정
     ===================================== */
 
-    if (editingId !== null) {
-      const { error } =
-        await supabase
-          .from("analysis_requests")
-          .update({
-            name: name,
+    if (
+      editingId !== null
+    ) {
+      const {
+        error,
+      } = await supabase
+        .from(
+          "analysis_requests"
+        )
+        .update({
+          name: name,
 
-            lot_number:
-              lotNumber,
+          lot_number:
+            lotNumber,
 
-            supplier:
-              supplier || null,
+          supplier:
+            supplier || null,
 
-            request_date:
-              requestDate,
+          request_date:
+            requestDate,
 
-            /*
-             * 기존 analysis_info 컬럼을
-             * 비고로 사용
-             */
-            analysis_info:
-              analysisInfo || null,
-          })
-          .eq("id", editingId);
+          /*
+           * ★ 비고
+           *
+           * 기존 analysis_info 컬럼 사용
+           */
+          analysis_info:
+            analysisInfo || null,
+        })
+        .eq(
+          "id",
+          editingId
+        );
 
       if (error) {
         setMessage(
@@ -276,23 +403,34 @@ export default function Home() {
     ===================================== */
 
     else {
-      const { error } =
-        await supabase
-          .from("analysis_requests")
-          .insert({
-            name: name,
+      const {
+        error,
+      } = await supabase
+        .from(
+          "analysis_requests"
+        )
+        .insert({
+          name: name,
 
-            lot_number:
-              lotNumber,
+          lot_number:
+            lotNumber,
 
-            supplier:
-              supplier || null,
+          supplier:
+            supplier || null,
 
-            request_date:
-              requestDate,
+          request_date:
+            requestDate,
 
-            status: "PENDING",
-          });
+          /*
+           * ★ 신규 등록에서도
+           * 비고 저장
+           */
+          analysis_info:
+            analysisInfo || null,
+
+          status:
+            "PENDING",
+        });
 
       if (error) {
         setMessage(
@@ -308,6 +446,10 @@ export default function Home() {
       );
     }
 
+    /*
+     * 초기화
+     */
+
     clearForm();
 
     setShowForm(false);
@@ -316,21 +458,24 @@ export default function Home() {
   }
 
   /* =========================================
-     분석결과 창 열기
+     분석결과 입력창
   ========================================= */
 
-  function openResultForm(id: number) {
+  function openResultForm(
+    id: number
+  ) {
     setSelectedId(id);
 
     /*
-     * 분석결과 입력을 새로 시작하므로
-     * 기존 입력값 초기화
+     * 새 분석결과 입력
      */
-
     setAnalysisInfo("");
+
     setResultStatus("");
 
-    setShowResultForm(true);
+    setShowResultForm(
+      true
+    );
 
     setShowForm(false);
 
@@ -339,17 +484,12 @@ export default function Home() {
 
   /* =========================================
      분석완료
-
-     저장 항목:
-     - result_status
-     - analysis_info
-     - analysis_completed_at
-     - disposal_due_date
-     - status
   ========================================= */
 
   async function completeAnalysis() {
-    if (selectedId === null) {
+    if (
+      selectedId === null
+    ) {
       return;
     }
 
@@ -366,13 +506,14 @@ export default function Home() {
     }
 
     /*
-     * 해당 의뢰 찾기
+     * 선택한 의뢰 찾기
      */
 
     const selectedItem =
       requests.find(
         (item) =>
-          item.id === selectedId
+          item.id ===
+          selectedId
       );
 
     if (!selectedItem) {
@@ -384,7 +525,7 @@ export default function Home() {
     }
 
     /*
-     * 의뢰일 기준 4개월 후
+     * 의뢰일 기준 4개월
      */
 
     const disposalDate =
@@ -392,45 +533,51 @@ export default function Home() {
         selectedItem.request_date
       );
 
-    /*
-     * DB 저장
-     */
+    /* =====================================
+       DB 저장
+    ===================================== */
 
-    const { error } =
-      await supabase
-        .from("analysis_requests")
-        .update({
-          /*
-           * 합격 / 불합격
-           */
-          result_status:
-            resultStatus,
+    const {
+      error,
+    } = await supabase
+      .from(
+        "analysis_requests"
+      )
+      .update({
+        /*
+         * 합격 / 불합격
+         */
+        result_status:
+          resultStatus,
 
-          /*
-           * 기존 analysis_info를
-           * 비고로 사용
-           */
-          analysis_info:
-            analysisInfo || null,
+        /*
+         * ★ 비고
+         */
+        analysis_info:
+          analysisInfo || null,
 
-          /*
-           * 분석완료 시간
-           */
-          analysis_completed_at:
-            new Date().toISOString(),
+        /*
+         * 분석완료 시간
+         */
+        analysis_completed_at:
+          new Date().toISOString(),
 
-          /*
-           * 의뢰일 + 4개월
-           */
-          disposal_due_date:
-            disposalDate,
+        /*
+         * 의뢰일 + 4개월
+         */
+        disposal_due_date:
+          disposalDate,
 
-          /*
-           * 분석완료 상태
-           */
-          status: "COMPLETED",
-        })
-        .eq("id", selectedId);
+        /*
+         * 상태
+         */
+        status:
+          "COMPLETED",
+      })
+      .eq(
+        "id",
+        selectedId
+      );
 
     if (error) {
       setMessage(
@@ -445,7 +592,9 @@ export default function Home() {
      * 창 닫기
      */
 
-    setShowResultForm(false);
+    setShowResultForm(
+      false
+    );
 
     setSelectedId(null);
 
@@ -458,7 +607,7 @@ export default function Home() {
     setResultStatus("");
 
     /*
-     * 메시지
+     * 완료 메시지
      */
 
     setMessage(
@@ -477,24 +626,32 @@ export default function Home() {
   async function disposeRequest(
     id: number
   ) {
-    const ok = window.confirm(
-      "정말 폐기완료 처리하시겠습니까?"
-    );
+    const ok =
+      window.confirm(
+        "정말 폐기완료 처리하시겠습니까?"
+      );
 
     if (!ok) {
       return;
     }
 
-    const { error } =
-      await supabase
-        .from("analysis_requests")
-        .update({
-          status: "DISPOSED",
+    const {
+      error,
+    } = await supabase
+      .from(
+        "analysis_requests"
+      )
+      .update({
+        status:
+          "DISPOSED",
 
-          disposed_at:
-            new Date().toISOString(),
-        })
-        .eq("id", id);
+        disposed_at:
+          new Date().toISOString(),
+      })
+      .eq(
+        "id",
+        id
+      );
 
     if (error) {
       setMessage(
@@ -519,19 +676,26 @@ export default function Home() {
   async function deleteRequest(
     id: number
   ) {
-    const ok = window.confirm(
-      "정말 이 분석의뢰를 삭제하시겠습니까?\n\n삭제하면 복구할 수 없습니다."
-    );
+    const ok =
+      window.confirm(
+        "정말 이 분석의뢰를 삭제하시겠습니까?\n\n삭제하면 복구할 수 없습니다."
+      );
 
     if (!ok) {
       return;
     }
 
-    const { error } =
-      await supabase
-        .from("analysis_requests")
-        .delete()
-        .eq("id", id);
+    const {
+      error,
+    } = await supabase
+      .from(
+        "analysis_requests"
+      )
+      .delete()
+      .eq(
+        "id",
+        id
+      );
 
     if (error) {
       setMessage(
@@ -550,17 +714,27 @@ export default function Home() {
   }
 
   /* =========================================
-     수정
-
-     ★ 비고도 기존 값 불러오기
+     수정 폼 열기
+     
+     ★ 비고도 가져옴
   ========================================= */
 
   function openEditForm(
     item: Request
   ) {
-    setEditingId(item.id);
+    /*
+     * 수정 ID
+     */
+    setEditingId(
+      item.id
+    );
 
-    setName(item.name);
+    /*
+     * 기본정보
+     */
+    setName(
+      item.name
+    );
 
     setLotNumber(
       item.lot_number
@@ -575,34 +749,48 @@ export default function Home() {
     );
 
     /*
-     * ★ 기존 비고 불러오기
+     * ★ 기존 비고
      *
-     * DB의 analysis_info
+     * analysis_info
      * → 화면의 비고
      */
     setAnalysisInfo(
-      item.analysis_info || ""
+      item.analysis_info ||
+        ""
     );
 
+    /*
+     * 창
+     */
     setShowForm(true);
 
-    setShowResultForm(false);
+    setShowResultForm(
+      false
+    );
 
     setMessage("");
   }
 
   /* =========================================
      복사
-
-     ★ 비고도 같이 복사
+     
+     ★ 비고도 복사
   ========================================= */
 
   function openCopyForm(
     item: Request
   ) {
+    /*
+     * 복사는 신규등록
+     */
     setEditingId(null);
 
-    setName(item.name);
+    /*
+     * 기본정보
+     */
+    setName(
+      item.name
+    );
 
     setLotNumber(
       item.lot_number
@@ -613,9 +801,9 @@ export default function Home() {
     );
 
     /*
-     * 복사 시 의뢰일자는 오늘
+     * 복사할 때
+     * 의뢰일자는 오늘
      */
-
     setRequestDate(
       new Date()
         .toISOString()
@@ -626,12 +814,18 @@ export default function Home() {
      * ★ 비고도 복사
      */
     setAnalysisInfo(
-      item.analysis_info || ""
+      item.analysis_info ||
+        ""
     );
 
+    /*
+     * 창
+     */
     setShowForm(true);
 
-    setShowResultForm(false);
+    setShowResultForm(
+      false
+    );
 
     setMessage(
       "기존 의뢰 내용을 복사했습니다. 필요한 내용을 수정한 후 저장하세요."
@@ -645,29 +839,33 @@ export default function Home() {
   const pending =
     requests.filter(
       (item) =>
-        getDisplayStatus(item) ===
-        "분석대기"
+        getDisplayStatus(
+          item
+        ) === "분석대기"
     ).length;
 
   const completed =
     requests.filter(
       (item) =>
-        getDisplayStatus(item) ===
-        "분석완료"
+        getDisplayStatus(
+          item
+        ) === "분석완료"
     ).length;
 
   const disposal =
     requests.filter(
       (item) =>
-        getDisplayStatus(item) ===
-        "폐기예정"
+        getDisplayStatus(
+          item
+        ) === "폐기예정"
     ).length;
 
   const disposed =
     requests.filter(
       (item) =>
-        getDisplayStatus(item) ===
-        "폐기완료"
+        getDisplayStatus(
+          item
+        ) === "폐기완료"
     ).length;
 
   /* =========================================
@@ -723,7 +921,9 @@ export default function Home() {
 
           <Stat
             title="전체 의뢰"
-            value={requests.length}
+            value={
+              requests.length
+            }
             color="blue"
           />
 
@@ -754,7 +954,7 @@ export default function Home() {
         </div>
 
         {/* =====================================
-            제목 / 등록
+            목록 제목
         ===================================== */}
 
         <div className="mt-8 flex items-center justify-between">
@@ -818,7 +1018,9 @@ export default function Home() {
               <Input
                 label="이름 *"
                 value={name}
-                onChange={setName}
+                onChange={
+                  setName
+                }
                 placeholder="시료명"
               />
 
@@ -826,8 +1028,12 @@ export default function Home() {
 
               <Input
                 label="LOT 번호 *"
-                value={lotNumber}
-                onChange={setLotNumber}
+                value={
+                  lotNumber
+                }
+                onChange={
+                  setLotNumber
+                }
                 placeholder="LOT-000"
               />
 
@@ -835,8 +1041,12 @@ export default function Home() {
 
               <Input
                 label="공급처"
-                value={supplier}
-                onChange={setSupplier}
+                value={
+                  supplier
+                }
+                onChange={
+                  setSupplier
+                }
                 placeholder="공급처"
               />
 
@@ -845,24 +1055,32 @@ export default function Home() {
               <Input
                 label="의뢰일자 *"
                 type="date"
-                value={requestDate}
-                onChange={setRequestDate}
+                value={
+                  requestDate
+                }
+                onChange={
+                  setRequestDate
+                }
               />
 
               {/* 비고 */}
 
               <Input
                 label="비고"
-                value={analysisInfo}
-                onChange={setAnalysisInfo}
+                value={
+                  analysisInfo
+                }
+                onChange={
+                  setAnalysisInfo
+                }
                 placeholder="비고"
               />
 
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
+            {/* 버튼 */}
 
-              {/* 취소 */}
+            <div className="mt-5 flex justify-end gap-2">
 
               <button
                 onClick={() => {
@@ -877,13 +1095,14 @@ export default function Home() {
                 취소
               </button>
 
-              {/* 저장 / 수정 */}
-
               <button
-                onClick={addRequest}
+                onClick={
+                  addRequest
+                }
                 className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
               >
-                {editingId !== null
+                {editingId !==
+                null
                   ? "수정완료"
                   : "저장"}
               </button>
@@ -894,7 +1113,7 @@ export default function Home() {
         )}
 
         {/* =====================================
-            분석결과
+            분석결과 입력
         ===================================== */}
 
         {showResultForm && (
@@ -906,9 +1125,7 @@ export default function Home() {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 
-              {/* =================================
-                  판정
-              ================================= */}
+              {/* 판정 */}
 
               <div>
 
@@ -920,9 +1137,12 @@ export default function Home() {
                   value={
                     resultStatus
                   }
-                  onChange={(e) =>
+                  onChange={(
+                    e
+                  ) =>
                     setResultStatus(
-                      e.target.value
+                      e.target
+                        .value
                     )
                   }
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
@@ -944,15 +1164,17 @@ export default function Home() {
 
               </div>
 
-              {/* =================================
-                  비고
-              ================================= */}
+              {/* 비고 */}
 
               <Input
                 label="비고"
-                value={analysisInfo}
-                onChange={setAnalysisInfo}
-                placeholder="비고 내용을 입력하세요."
+                value={
+                  analysisInfo
+                }
+                onChange={
+                  setAnalysisInfo
+                }
+                placeholder="비고"
               />
 
             </div>
@@ -995,7 +1217,7 @@ export default function Home() {
                 취소
               </button>
 
-              {/* 분석완료 */}
+              {/* 완료 */}
 
               <button
                 onClick={
@@ -1019,10 +1241,10 @@ export default function Home() {
 
           <div className="overflow-x-auto">
 
-            <table className="w-full min-w-[1050px] text-sm">
+            <table className="w-full min-w-[1100px] text-sm">
 
               {/* =================================
-                  헤더
+                  테이블 헤더
               ================================= */}
 
               <thead className="bg-gray-50">
@@ -1077,7 +1299,6 @@ export default function Home() {
 
                 {requests.map(
                   (item) => {
-
                     const status =
                       getDisplayStatus(
                         item
@@ -1107,7 +1328,9 @@ export default function Home() {
 
                         <td className="px-4 py-4 font-medium">
 
-                          {item.name}
+                          {
+                            item.name
+                          }
 
                         </td>
 
@@ -1175,8 +1398,10 @@ export default function Home() {
 
                           <div className="whitespace-pre-wrap break-words">
 
-                            {item.analysis_info ||
-                              "-"}
+                            {
+                              item.analysis_info ||
+                              "-"
+                            }
 
                           </div>
 
@@ -1331,9 +1556,7 @@ export default function Home() {
 
           </div>
 
-          {/* =====================================
-              데이터 없음
-          ===================================== */}
+          {/* 데이터 없음 */}
 
           {requests.length ===
             0 && (
@@ -1405,7 +1628,7 @@ function Input({
 }
 
 /* =========================================
-   통계
+   통계 컴포넌트
 ========================================= */
 
 function Stat({
@@ -1414,14 +1637,17 @@ function Stat({
   color,
 }: {
   title: string;
+
   value: number;
+
   color: string;
 }) {
   const colors: Record<
     string,
     string
   > = {
-    blue: "border-blue-500",
+    blue:
+      "border-blue-500",
 
     yellow:
       "border-yellow-500",
@@ -1429,7 +1655,8 @@ function Stat({
     green:
       "border-green-500",
 
-    red: "border-red-500",
+    red:
+      "border-red-500",
 
     gray:
       "border-gray-400",
@@ -1457,7 +1684,7 @@ function Stat({
 }
 
 /* =========================================
-   상태 표시
+   상태 컴포넌트
 ========================================= */
 
 function Status({
