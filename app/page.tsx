@@ -8,16 +8,18 @@ type Request = {
   name: string;
   lot_number: string;
   supplier: string | null;
-  requester: string | null;
   request_date: string;
-  labeled_purity: number | null;
+
+  // 기존 Supabase의 analysis_info 컬럼을 비고로 사용
   analysis_info: string | null;
-  analysis_purity: number | null;
-  hplc_purity: number | null;
+
+  // 기존 Supabase의 result_status 컬럼을 합격/불합격으로 사용
   result_status: string | null;
+
   analysis_completed_at: string | null;
   disposal_due_date: string | null;
   disposed_at: string | null;
+
   status: string;
 };
 
@@ -60,6 +62,7 @@ function getDisplayStatus(item: Request) {
     item.disposal_due_date
   ) {
     const currentMonth = getCurrentYearMonth();
+
     const disposalMonth = getYearMonth(
       item.disposal_due_date
     );
@@ -85,26 +88,36 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
 
   const [showForm, setShowForm] = useState(false);
-  const [showResultForm, setShowResultForm] = useState(false);
+  const [showResultForm, setShowResultForm] =
+    useState(false);
 
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [editingId, setEditingId] =
+    useState<number | null>(null);
 
-  /* 기본정보 */
+  const [selectedId, setSelectedId] =
+    useState<number | null>(null);
+
+  /* =========================================
+     기본정보
+  ========================================= */
 
   const [name, setName] = useState("");
   const [lotNumber, setLotNumber] = useState("");
   const [supplier, setSupplier] = useState("");
-  const [requester, setRequester] = useState("");
-  const [requestDate, setRequestDate] = useState("");
-  const [labeledPurity, setLabeledPurity] = useState("");
+  const [requestDate, setRequestDate] =
+    useState("");
 
-  /* 분석결과 */
+  /* =========================================
+     분석결과
 
-  const [analysisInfo, setAnalysisInfo] = useState("");
-  const [analysisPurity, setAnalysisPurity] = useState("");
-  const [hplcPurity, setHplcPurity] = useState("");
-  const [resultStatus, setResultStatus] = useState("");
+     analysis_info → 화면에서는 "비고"
+  ========================================= */
+
+  const [analysisInfo, setAnalysisInfo] =
+    useState("");
+
+  const [resultStatus, setResultStatus] =
+    useState("");
 
   const [message, setMessage] = useState("");
 
@@ -127,7 +140,9 @@ export default function Home() {
       });
 
     if (error) {
-      setMessage("불러오기 실패: " + error.message);
+      setMessage(
+        "불러오기 실패: " + error.message
+      );
     } else {
       setRequests(data || []);
     }
@@ -143,9 +158,7 @@ export default function Home() {
     setName("");
     setLotNumber("");
     setSupplier("");
-    setRequester("");
     setRequestDate("");
-    setLabeledPurity("");
 
     setEditingId(null);
   }
@@ -159,10 +172,13 @@ export default function Home() {
       setMessage(
         "이름, LOT 번호, 의뢰일자는 필수입니다."
       );
+
       return;
     }
 
-    /* 수정 */
+    /* -----------------------------------------
+       수정
+    ----------------------------------------- */
 
     if (editingId !== null) {
       const { error } = await supabase
@@ -171,11 +187,7 @@ export default function Home() {
           name: name,
           lot_number: lotNumber,
           supplier: supplier || null,
-          requester: requester || null,
           request_date: requestDate,
-          labeled_purity: labeledPurity
-            ? Number(labeledPurity)
-            : null,
         })
         .eq("id", editingId);
 
@@ -183,13 +195,18 @@ export default function Home() {
         setMessage(
           "수정 실패: " + error.message
         );
+
         return;
       }
 
-      setMessage("분석의뢰가 수정되었습니다.");
+      setMessage(
+        "분석의뢰가 수정되었습니다."
+      );
     }
 
-    /* 신규 저장 */
+    /* -----------------------------------------
+       신규 저장
+    ----------------------------------------- */
 
     else {
       const { error } = await supabase
@@ -198,11 +215,8 @@ export default function Home() {
           name: name,
           lot_number: lotNumber,
           supplier: supplier || null,
-          requester: requester || null,
           request_date: requestDate,
-          labeled_purity: labeledPurity
-            ? Number(labeledPurity)
-            : null,
+
           status: "PENDING",
         });
 
@@ -210,6 +224,7 @@ export default function Home() {
         setMessage(
           "저장 실패: " + error.message
         );
+
         return;
       }
 
@@ -219,21 +234,20 @@ export default function Home() {
     }
 
     clearForm();
+
     setShowForm(false);
 
     await loadRequests();
   }
 
   /* =========================================
-     분석결과 창
+     분석결과 창 열기
   ========================================= */
 
   function openResultForm(id: number) {
     setSelectedId(id);
 
     setAnalysisInfo("");
-    setAnalysisPurity("");
-    setHplcPurity("");
     setResultStatus("");
 
     setShowResultForm(true);
@@ -243,7 +257,10 @@ export default function Home() {
 
   /* =========================================
      분석완료
-     
+
+     판정 + 비고 저장
+
+     폐기예정일:
      의뢰일 + 4개월
   ========================================= */
 
@@ -252,17 +269,13 @@ export default function Home() {
       return;
     }
 
-    if (!analysisPurity || !hplcPurity) {
-      setMessage(
-        "분석순도와 HPLC순도를 입력해주세요."
-      );
-      return;
-    }
+    /* 판정 필수 */
 
     if (!resultStatus) {
       setMessage(
         "합격 또는 불합격을 선택해주세요."
       );
+
       return;
     }
 
@@ -274,6 +287,7 @@ export default function Home() {
       setMessage(
         "분석의뢰 정보를 찾을 수 없습니다."
       );
+
       return;
     }
 
@@ -288,24 +302,34 @@ export default function Home() {
     const { error } = await supabase
       .from("analysis_requests")
       .update({
+        /*
+         * 기존 analysis_info 컬럼을
+         * 화면에서는 "비고"로 사용
+         */
         analysis_info:
           analysisInfo || null,
 
-        analysis_purity:
-          Number(analysisPurity),
-
-        hplc_purity:
-          Number(hplcPurity),
-
+        /*
+         * 기존 result_status 컬럼 사용
+         */
         result_status:
           resultStatus,
 
+        /*
+         * 분석완료 시간
+         */
         analysis_completed_at:
           new Date().toISOString(),
 
+        /*
+         * 의뢰일 + 4개월
+         */
         disposal_due_date:
           disposalDate,
 
+        /*
+         * 분석완료
+         */
         status: "COMPLETED",
       })
       .eq("id", selectedId);
@@ -315,6 +339,7 @@ export default function Home() {
         "분석완료 처리 실패: " +
           error.message
       );
+
       return;
     }
 
@@ -322,8 +347,6 @@ export default function Home() {
     setSelectedId(null);
 
     setAnalysisInfo("");
-    setAnalysisPurity("");
-    setHplcPurity("");
     setResultStatus("");
 
     setMessage(
@@ -352,6 +375,7 @@ export default function Home() {
       .from("analysis_requests")
       .update({
         status: "DISPOSED",
+
         disposed_at:
           new Date().toISOString(),
       })
@@ -362,6 +386,7 @@ export default function Home() {
         "폐기 처리 실패: " +
           error.message
       );
+
       return;
     }
 
@@ -394,6 +419,7 @@ export default function Home() {
       setMessage(
         "삭제 실패: " + error.message
       );
+
       return;
     }
 
@@ -414,17 +440,11 @@ export default function Home() {
     setName(item.name);
     setLotNumber(item.lot_number);
     setSupplier(item.supplier || "");
-    setRequester(item.requester || "");
     setRequestDate(item.request_date);
-
-    setLabeledPurity(
-      item.labeled_purity !== null
-        ? String(item.labeled_purity)
-        : ""
-    );
 
     setShowForm(true);
     setShowResultForm(false);
+
     setMessage("");
   }
 
@@ -438,20 +458,15 @@ export default function Home() {
     setName(item.name);
     setLotNumber(item.lot_number);
     setSupplier(item.supplier || "");
-    setRequester(item.requester || "");
 
-    /* 복사 시 의뢰일자는 오늘 */
+    /*
+     * 복사 시 의뢰일자는 오늘
+     */
 
     setRequestDate(
       new Date()
         .toISOString()
         .split("T")[0]
-    );
-
-    setLabeledPurity(
-      item.labeled_purity !== null
-        ? String(item.labeled_purity)
-        : ""
     );
 
     setShowForm(true);
@@ -511,7 +526,9 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-gray-100 text-gray-900">
 
-      {/* 헤더 */}
+      {/* =====================================
+          헤더
+      ===================================== */}
 
       <header className="bg-blue-700 text-white shadow">
         <div className="mx-auto max-w-7xl px-6 py-5">
@@ -529,7 +546,9 @@ export default function Home() {
 
       <div className="mx-auto max-w-7xl px-6 py-8">
 
-        {/* 통계 */}
+        {/* =====================================
+            통계
+        ===================================== */}
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
 
@@ -565,7 +584,9 @@ export default function Home() {
 
         </div>
 
-        {/* 제목 */}
+        {/* =====================================
+            제목 / 등록 버튼
+        ===================================== */}
 
         <div className="mt-8 flex items-center justify-between">
 
@@ -576,8 +597,10 @@ export default function Home() {
           <button
             onClick={() => {
               clearForm();
+
               setShowForm(!showForm);
               setShowResultForm(false);
+
               setMessage("");
             }}
             className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
@@ -587,7 +610,9 @@ export default function Home() {
 
         </div>
 
-        {/* 메시지 */}
+        {/* =====================================
+            메시지
+        ===================================== */}
 
         {message && (
           <div className="mt-4 rounded-lg border bg-white p-4 text-sm shadow">
@@ -608,7 +633,9 @@ export default function Home() {
                 : "➕ 새로운 분석의뢰"}
             </h3>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+
+              {/* 이름 */}
 
               <Input
                 label="이름 *"
@@ -617,12 +644,16 @@ export default function Home() {
                 placeholder="시료명"
               />
 
+              {/* LOT */}
+
               <Input
                 label="LOT 번호 *"
                 value={lotNumber}
                 onChange={setLotNumber}
                 placeholder="LOT-000"
               />
+
+              {/* 공급처 */}
 
               <Input
                 label="공급처"
@@ -631,25 +662,13 @@ export default function Home() {
                 placeholder="공급처"
               />
 
-              <Input
-                label="의뢰인"
-                value={requester}
-                onChange={setRequester}
-                placeholder="의뢰인"
-              />
+              {/* 의뢰일자 */}
 
               <Input
                 label="의뢰일자 *"
                 type="date"
                 value={requestDate}
                 onChange={setRequestDate}
-              />
-
-              <Input
-                label="표기순도"
-                value={labeledPurity}
-                onChange={setLabeledPurity}
-                placeholder="예: 99.0"
               />
 
             </div>
@@ -691,30 +710,9 @@ export default function Home() {
               🔬 분석결과 입력
             </h3>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 
-              <Input
-                label="분석정보"
-                value={analysisInfo}
-                onChange={setAnalysisInfo}
-                placeholder="분석 내용"
-              />
-
-              <Input
-                label="분석순도 *"
-                value={analysisPurity}
-                onChange={setAnalysisPurity}
-                placeholder="예: 98.7"
-              />
-
-              <Input
-                label="HPLC순도 *"
-                value={hplcPurity}
-                onChange={setHplcPurity}
-                placeholder="예: 99.1"
-              />
-
-              {/* 합격 / 불합격 */}
+              {/* 판정 */}
 
               <div>
                 <label className="mb-2 block text-sm font-medium">
@@ -730,6 +728,7 @@ export default function Home() {
                   }
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
                 >
+
                   <option value="">
                     선택하세요
                   </option>
@@ -741,14 +740,27 @@ export default function Home() {
                   <option value="불합격">
                     불합격
                   </option>
+
                 </select>
               </div>
+
+              {/* 비고 */}
+
+              <Input
+                label="비고"
+                value={analysisInfo}
+                onChange={setAnalysisInfo}
+                placeholder="비고 내용을 입력하세요."
+              />
 
             </div>
 
             <p className="mt-4 text-sm text-gray-500">
               ※ 폐기예정월은 분석완료일이 아니라
-              <strong> 의뢰일 기준 4개월 후</strong>
+              <strong>
+                {" "}
+                의뢰일 기준 4개월 후
+              </strong>
               로 자동 계산됩니다.
             </p>
 
@@ -758,6 +770,9 @@ export default function Home() {
                 onClick={() => {
                   setShowResultForm(false);
                   setSelectedId(null);
+
+                  setAnalysisInfo("");
+                  setResultStatus("");
                 }}
                 className="rounded-lg bg-gray-200 px-5 py-3 hover:bg-gray-300"
               >
@@ -784,7 +799,7 @@ export default function Home() {
 
           <div className="overflow-x-auto">
 
-            <table className="w-full min-w-[1550px] text-sm">
+            <table className="w-full min-w-[1000px] text-sm">
 
               <thead className="bg-gray-50">
 
@@ -807,31 +822,15 @@ export default function Home() {
                   </th>
 
                   <th className="px-4 py-4 text-left">
-                    의뢰인
-                  </th>
-
-                  <th className="px-4 py-4 text-left">
                     의뢰일자
                   </th>
 
                   <th className="px-4 py-4 text-left">
-                    표기순도
-                  </th>
-
-                  <th className="px-4 py-4 text-left">
-                    분석정보
-                  </th>
-
-                  <th className="px-4 py-4 text-left">
-                    분석순도
-                  </th>
-
-                  <th className="px-4 py-4 text-left">
-                    HPLC순도
-                  </th>
-
-                  <th className="px-4 py-4 text-left">
                     판정
+                  </th>
+
+                  <th className="px-4 py-4 text-left">
+                    비고
                   </th>
 
                   <th className="px-4 py-4 text-left">
@@ -885,40 +884,10 @@ export default function Home() {
                         {item.supplier || "-"}
                       </td>
 
-                      {/* 의뢰인 */}
-
-                      <td className="px-4 py-4">
-                        {item.requester || "-"}
-                      </td>
-
                       {/* 의뢰일자 */}
 
                       <td className="px-4 py-4">
                         {item.request_date}
-                      </td>
-
-                      {/* 표기순도 */}
-
-                      <td className="px-4 py-4">
-                        {item.labeled_purity ?? "-"}
-                      </td>
-
-                      {/* 분석정보 */}
-
-                      <td className="px-4 py-4">
-                        {item.analysis_info || "-"}
-                      </td>
-
-                      {/* 분석순도 */}
-
-                      <td className="px-4 py-4">
-                        {item.analysis_purity ?? "-"}
-                      </td>
-
-                      {/* HPLC */}
-
-                      <td className="px-4 py-4">
-                        {item.hplc_purity ?? "-"}
                       </td>
 
                       {/* 판정 */}
@@ -942,6 +911,12 @@ export default function Home() {
                         {!item.result_status &&
                           "-"}
 
+                      </td>
+
+                      {/* 비고 */}
+
+                      <td className="max-w-[300px] px-4 py-4">
+                        {item.analysis_info || "-"}
                       </td>
 
                       {/* 폐기예정월 */}
@@ -1081,6 +1056,8 @@ export default function Home() {
             </table>
 
           </div>
+
+          {/* 데이터 없음 */}
 
           {requests.length === 0 && (
             <div className="p-10 text-center text-gray-500">
