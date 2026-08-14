@@ -3,50 +3,32 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
-/* =========================================
-   데이터 타입
-========================================= */
-
 type Request = {
   id: number;
-
   name: string;
-
   lot_number: string;
-
   supplier: string | null;
-
   request_date: string;
 
-  /*
-   * 기존 Supabase 컬럼
-   *
-   * 화면에서는 "비고"로 사용
-   */
+  // 기존 Supabase 컬럼을 "비고"로 사용
   analysis_info: string | null;
 
-  /*
-   * 기존 Supabase 컬럼
-   *
-   * 합격 / 불합격
-   */
+  // 합격 / 불합격
   result_status: string | null;
 
   analysis_completed_at: string | null;
-
   disposal_due_date: string | null;
-
   disposed_at: string | null;
 
   status: string;
 };
 
 /* =========================================
-   날짜 함수
+   날짜
 ========================================= */
 
 /*
- * 의뢰일 + 4개월
+ * 의뢰일 기준 4개월 후
  */
 function addFourMonths(dateString: string) {
   const date = new Date(
@@ -91,29 +73,26 @@ function getCurrentYearMonth() {
 }
 
 /* =========================================
-   화면 상태
+   상태
 ========================================= */
 
 function getDisplayStatus(
   item: Request
 ) {
   /*
-   * 이미 폐기한 경우
+   * 폐기완료
    */
   if (
-    item.status ===
-    "DISPOSED"
+    item.status === "DISPOSED"
   ) {
     return "폐기완료";
   }
 
   /*
-   * 분석완료이고
-   * 폐기예정일이 있는 경우
+   * 폐기예정
    */
   if (
-    item.status ===
-      "COMPLETED" &&
+    item.status === "COMPLETED" &&
     item.disposal_due_date
   ) {
     const currentMonth =
@@ -124,10 +103,6 @@ function getDisplayStatus(
         item.disposal_due_date
       );
 
-    /*
-     * 폐기예정월이 현재월과 같거나
-     * 이전이면 폐기예정
-     */
     if (
       currentMonth >=
       disposalMonth
@@ -140,14 +115,13 @@ function getDisplayStatus(
    * 분석완료
    */
   if (
-    item.status ===
-    "COMPLETED"
+    item.status === "COMPLETED"
   ) {
     return "분석완료";
   }
 
   /*
-   * 그 외
+   * 분석대기
    */
   return "분석대기";
 }
@@ -158,7 +132,7 @@ function getDisplayStatus(
 
 export default function Home() {
   /* =======================================
-     목록
+     데이터
   ======================================= */
 
   const [
@@ -172,7 +146,7 @@ export default function Home() {
   ] = useState(true);
 
   /* =======================================
-     창
+     화면
   ======================================= */
 
   const [
@@ -186,7 +160,7 @@ export default function Home() {
   ] = useState(false);
 
   /* =======================================
-     수정 ID
+     수정
   ======================================= */
 
   const [
@@ -197,7 +171,7 @@ export default function Home() {
   );
 
   /* =======================================
-     분석결과 선택 ID
+     분석결과 선택
   ======================================= */
 
   const [
@@ -233,8 +207,8 @@ export default function Home() {
 
   /* =======================================
      비고
-
-     ★ 기존 analysis_info 컬럼 사용
+     
+     ★ Supabase의 analysis_info 사용
   ======================================= */
 
   const [
@@ -261,7 +235,7 @@ export default function Home() {
   ] = useState("");
 
   /* =========================================
-     최초 데이터 로딩
+     처음 실행
   ========================================= */
 
   useEffect(() => {
@@ -279,9 +253,7 @@ export default function Home() {
       data,
       error,
     } = await supabase
-      .from(
-        "analysis_requests"
-      )
+      .from("analysis_requests")
       .select("*")
       .order(
         "created_at",
@@ -317,16 +289,13 @@ export default function Home() {
 
     setRequestDate("");
 
-    /*
-     * 비고 초기화
-     */
     setAnalysisInfo("");
 
     setEditingId(null);
   }
 
   /* =========================================
-     분석의뢰 저장 / 수정
+     신규 등록 / 수정
   ========================================= */
 
   async function addRequest() {
@@ -372,9 +341,7 @@ export default function Home() {
             requestDate,
 
           /*
-           * ★ 비고
-           *
-           * 기존 analysis_info 컬럼 사용
+           * ★ 비고 수정
            */
           analysis_info:
             analysisInfo || null,
@@ -422,8 +389,9 @@ export default function Home() {
             requestDate,
 
           /*
-           * ★ 신규 등록에서도
-           * 비고 저장
+           * ★ 의뢰 등록 시 입력한 비고
+           *
+           * 기존 analysis_info 컬럼 사용
            */
           analysis_info:
             analysisInfo || null,
@@ -459,19 +427,61 @@ export default function Home() {
 
   /* =========================================
      분석결과 입력창
+     
+     ★ 중요
+     
+     의뢰등록 때 입력한 비고를
+     자동으로 가져옴
   ========================================= */
 
   function openResultForm(
     id: number
   ) {
+    /*
+     * 해당 의뢰 찾기
+     */
+
+    const selectedItem =
+      requests.find(
+        (item) =>
+          item.id === id
+      );
+
+    if (!selectedItem) {
+      setMessage(
+        "분석의뢰 정보를 찾을 수 없습니다."
+      );
+
+      return;
+    }
+
+    /*
+     * 선택 ID
+     */
+
     setSelectedId(id);
 
     /*
-     * 새 분석결과 입력
+     * ★ 핵심
+     *
+     * 의뢰 등록 때 입력한
+     * analysis_info를
+     * 분석결과 입력창에 표시
      */
-    setAnalysisInfo("");
+    setAnalysisInfo(
+      selectedItem.analysis_info ||
+        ""
+    );
+
+    /*
+     * 판정은 새로 선택
+     */
 
     setResultStatus("");
+
+    /*
+     * 화면
+     */
 
     setShowResultForm(
       true
@@ -506,7 +516,7 @@ export default function Home() {
     }
 
     /*
-     * 선택한 의뢰 찾기
+     * 선택된 의뢰
      */
 
     const selectedItem =
@@ -552,17 +562,24 @@ export default function Home() {
 
         /*
          * ★ 비고
+         *
+         * 의뢰 등록 때 입력한 내용이
+         * 기본으로 들어와 있으며
+         * 여기서 수정했다면
+         * 수정된 내용 저장
          */
         analysis_info:
           analysisInfo || null,
 
         /*
-         * 분석완료 시간
+         * 분석완료일
          */
         analysis_completed_at:
           new Date().toISOString(),
 
         /*
+         * 폐기예정일
+         *
          * 의뢰일 + 4개월
          */
         disposal_due_date:
@@ -599,7 +616,7 @@ export default function Home() {
     setSelectedId(null);
 
     /*
-     * 입력값 초기화
+     * 초기화
      */
 
     setAnalysisInfo("");
@@ -607,7 +624,7 @@ export default function Home() {
     setResultStatus("");
 
     /*
-     * 완료 메시지
+     * 메시지
      */
 
     setMessage(
@@ -714,7 +731,7 @@ export default function Home() {
   }
 
   /* =========================================
-     수정 폼 열기
+     수정
      
      ★ 비고도 가져옴
   ========================================= */
@@ -725,6 +742,7 @@ export default function Home() {
     /*
      * 수정 ID
      */
+
     setEditingId(
       item.id
     );
@@ -732,6 +750,7 @@ export default function Home() {
     /*
      * 기본정보
      */
+
     setName(
       item.name
     );
@@ -750,18 +769,17 @@ export default function Home() {
 
     /*
      * ★ 기존 비고
-     *
-     * analysis_info
-     * → 화면의 비고
      */
+
     setAnalysisInfo(
       item.analysis_info ||
         ""
     );
 
     /*
-     * 창
+     * 화면
      */
+
     setShowForm(true);
 
     setShowResultForm(
@@ -774,7 +792,8 @@ export default function Home() {
   /* =========================================
      복사
      
-     ★ 비고도 복사
+     ★ 의뢰일자는 기존 날짜 그대로
+     ★ 비고도 그대로 복사
   ========================================= */
 
   function openCopyForm(
@@ -783,11 +802,13 @@ export default function Home() {
     /*
      * 복사는 신규등록
      */
+
     setEditingId(null);
 
     /*
-     * 기본정보
+     * 기본정보 복사
      */
+
     setName(
       item.name
     );
@@ -801,26 +822,29 @@ export default function Home() {
     );
 
     /*
-     * 복사할 때
-     * 의뢰일자는 오늘
+     * ★ 중요
+     *
+     * 오늘 날짜를 사용하지 않고
+     * 기존 의뢰일자를 그대로 복사
      */
+
     setRequestDate(
-      new Date()
-        .toISOString()
-        .split("T")[0]
+      item.request_date
     );
 
     /*
-     * ★ 비고도 복사
+     * ★ 기존 비고도 복사
      */
+
     setAnalysisInfo(
       item.analysis_info ||
         ""
     );
 
     /*
-     * 창
+     * 등록창 열기
      */
+
     setShowForm(true);
 
     setShowResultForm(
@@ -954,7 +978,7 @@ export default function Home() {
         </div>
 
         {/* =====================================
-            목록 제목
+            제목
         ===================================== */}
 
         <div className="mt-8 flex items-center justify-between">
@@ -1005,7 +1029,8 @@ export default function Home() {
 
             <h3 className="mb-5 text-lg font-bold">
 
-              {editingId !== null
+              {editingId !==
+              null
                 ? "✏️ 분석의뢰 수정"
                 : "➕ 새로운 분석의뢰"}
 
@@ -1125,7 +1150,9 @@ export default function Home() {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 
-              {/* 판정 */}
+              {/* =================================
+                  판정
+              ================================= */}
 
               <div>
 
@@ -1164,7 +1191,12 @@ export default function Home() {
 
               </div>
 
-              {/* 비고 */}
+              {/* =================================
+                  비고
+                  
+                  ★ 의뢰등록 때 작성한 비고가
+                    자동으로 표시됨
+              ================================= */}
 
               <Input
                 label="비고"
@@ -1190,9 +1222,9 @@ export default function Home() {
 
             </p>
 
-            <div className="mt-5 flex justify-end gap-2">
+            {/* 버튼 */}
 
-              {/* 취소 */}
+            <div className="mt-5 flex justify-end gap-2">
 
               <button
                 onClick={() => {
@@ -1217,8 +1249,6 @@ export default function Home() {
                 취소
               </button>
 
-              {/* 완료 */}
-
               <button
                 onClick={
                   completeAnalysis
@@ -1242,10 +1272,6 @@ export default function Home() {
           <div className="overflow-x-auto">
 
             <table className="w-full min-w-[1100px] text-sm">
-
-              {/* =================================
-                  테이블 헤더
-              ================================= */}
 
               <thead className="bg-gray-50">
 
@@ -1290,10 +1316,6 @@ export default function Home() {
                 </tr>
 
               </thead>
-
-              {/* =================================
-                  데이터
-              ================================= */}
 
               <tbody>
 
@@ -1628,7 +1650,7 @@ function Input({
 }
 
 /* =========================================
-   통계 컴포넌트
+   통계
 ========================================= */
 
 function Stat({
@@ -1668,15 +1690,11 @@ function Stat({
     >
 
       <p className="text-sm text-gray-500">
-
         {title}
-
       </p>
 
       <p className="mt-2 text-3xl font-bold">
-
         {value}
-
       </p>
 
     </div>
@@ -1684,7 +1702,7 @@ function Stat({
 }
 
 /* =========================================
-   상태 컴포넌트
+   상태 표시
 ========================================= */
 
 function Status({
