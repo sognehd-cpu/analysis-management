@@ -10,7 +10,7 @@ type Request = {
   supplier: string | null;
   request_date: string;
 
-  // 기존 Supabase 컬럼을 "비고"로 사용
+  // 기존 analysis_info 컬럼을 "비고"로 사용
   analysis_info: string | null;
 
   // 합격 / 불합격
@@ -41,9 +41,7 @@ function addFourMonths(dateString: string) {
     .split("T")[0];
 }
 
-function getYearMonth(
-  dateString: string
-) {
+function getYearMonth(dateString: string) {
   return dateString.substring(
     0,
     7
@@ -220,6 +218,11 @@ export default function Home() {
     setSearchText,
   ] = useState("");
 
+  const [
+    searchField,
+    setSearchField,
+  ] = useState("name");
+
   /* =======================================
      정렬
   ======================================= */
@@ -293,7 +296,7 @@ export default function Home() {
 
   /* =========================================
      신규 등록 / 수정
-  ========================================= */
+========================================= */
 
   async function addRequest() {
     if (
@@ -333,6 +336,7 @@ export default function Home() {
           request_date:
             requestDate,
 
+          // 비고
           analysis_info:
             analysisInfo || null,
         })
@@ -378,6 +382,7 @@ export default function Home() {
           request_date:
             requestDate,
 
+          // 비고
           analysis_info:
             analysisInfo || null,
 
@@ -409,7 +414,8 @@ export default function Home() {
   /* =========================================
      분석결과 입력창
      
-     ★ 의뢰 등록 때 작성한 비고 표시
+     의뢰 등록 때 작성한 비고를
+     자동으로 불러옴
   ========================================= */
 
   function openResultForm(
@@ -432,7 +438,7 @@ export default function Home() {
     setSelectedId(id);
 
     /*
-     * 의뢰 등록 당시 비고 표시
+     * 기존 비고 표시
      */
     setAnalysisInfo(
       selectedItem.analysis_info ||
@@ -455,7 +461,7 @@ export default function Home() {
 
   /* =========================================
      분석완료
-  ========================================= */
+========================================= */
 
   async function completeAnalysis() {
     if (
@@ -488,7 +494,7 @@ export default function Home() {
     }
 
     /*
-     * 의뢰일 기준 4개월
+     * 의뢰일 기준 4개월 후
      */
 
     const disposalDate =
@@ -568,7 +574,7 @@ export default function Home() {
 
   /* =========================================
      폐기완료
-  ========================================= */
+========================================= */
 
   async function disposeRequest(
     id: number
@@ -618,7 +624,7 @@ export default function Home() {
 
   /* =========================================
      삭제
-  ========================================= */
+========================================= */
 
   async function deleteRequest(
     id: number
@@ -663,8 +669,8 @@ export default function Home() {
   /* =========================================
      수정
      
-     ★ 비고 포함
-  ========================================= */
+     비고도 수정
+========================================= */
 
   function openEditForm(
     item: Request
@@ -689,6 +695,9 @@ export default function Home() {
       item.request_date
     );
 
+    /*
+     * 비고
+     */
     setAnalysisInfo(
       item.analysis_info ||
         ""
@@ -706,43 +715,50 @@ export default function Home() {
   /* =========================================
      복사
      
-     ★ 기존 의뢰일자 그대로
-     ★ 기존 비고 그대로
-  ========================================= */
+     기존 의뢰일자를 그대로 복사
+     비고도 그대로 복사
+========================================= */
 
   function openCopyForm(
     item: Request
   ) {
     /*
-     * 신규등록
+     * 신규 등록으로 처리
      */
     setEditingId(null);
 
     /*
-     * 기본정보 복사
+     * 이름
      */
-
     setName(
       item.name
     );
 
+    /*
+     * LOT
+     */
     setLotNumber(
       item.lot_number
     );
 
+    /*
+     * 공급처
+     */
     setSupplier(
       item.supplier || ""
     );
 
     /*
-     * 기존 의뢰일자 그대로 복사
+     * ★ 기존 의뢰일자 그대로
+     *
+     * 오늘 날짜로 바꾸지 않음
      */
     setRequestDate(
       item.request_date
     );
 
     /*
-     * 기존 비고 그대로 복사
+     * ★ 기존 비고 그대로
      */
     setAnalysisInfo(
       item.analysis_info ||
@@ -763,27 +779,28 @@ export default function Home() {
   /* =========================================
      검색 + 정렬
      
-     ★ 화면에서만 처리
-     ★ Supabase 변경 없음
-  ========================================= */
+     Supabase를 건드리지 않고
+     화면에서만 검색 / 정렬
+========================================= */
 
   const filteredAndSortedRequests =
     useMemo(() => {
-      /*
-       * 검색어
-       */
       const keyword =
         searchText
           .trim()
           .toLowerCase();
 
       /*
-       * 먼저 검색
+       * 검색
        */
 
       let result =
         requests.filter(
           (item) => {
+            /*
+             * 검색어가 없으면
+             * 전체 표시
+             */
             if (!keyword) {
               return true;
             }
@@ -793,31 +810,100 @@ export default function Home() {
                 item
               );
 
-            const searchableText =
-              [
-                item.name,
+            let targetText =
+              "";
 
-                item.lot_number,
+            switch (
+              searchField
+            ) {
+              /*
+               * 이름
+               */
+              case "name":
+                targetText =
+                  item.name;
+                break;
 
-                item.supplier ||
-                  "",
+              /*
+               * LOT
+               */
+              case "lot":
+                targetText =
+                  item.lot_number;
+                break;
 
-                item.request_date,
+              /*
+               * 공급처
+               */
+              case "supplier":
+                targetText =
+                  item.supplier ||
+                  "";
+                break;
 
-                item.analysis_info ||
-                  "",
+              /*
+               * 의뢰일자
+               */
+              case "request_date":
+                targetText =
+                  item.request_date;
+                break;
 
-                item.result_status ||
-                  "",
+              /*
+               * 비고
+               */
+              case "note":
+                targetText =
+                  item.analysis_info ||
+                  "";
+                break;
 
-                status,
-              ]
-                .join(" ")
-                .toLowerCase();
+              /*
+               * 판정
+               */
+              case "result":
+                targetText =
+                  item.result_status ||
+                  "";
+                break;
 
-            return searchableText.includes(
-              keyword
-            );
+              /*
+               * 상태
+               */
+              case "status":
+                targetText =
+                  status;
+                break;
+
+              /*
+               * 전체
+               */
+              case "all":
+                targetText = [
+                  item.name,
+                  item.lot_number,
+                  item.supplier ||
+                    "",
+                  item.request_date,
+                  item.analysis_info ||
+                    "",
+                  item.result_status ||
+                    "",
+                  status,
+                ].join(" ");
+
+                break;
+
+              default:
+                targetText =
+                  item.name;
+            }
+
+            return targetText
+              .toLowerCase()
+              .includes(
+                keyword
+              );
           }
         );
 
@@ -926,12 +1012,13 @@ export default function Home() {
     }, [
       requests,
       searchText,
+      searchField,
       sortOption,
     ]);
 
   /* =========================================
      통계
-  ========================================= */
+========================================= */
 
   const pending =
     requests.filter(
@@ -967,7 +1054,7 @@ export default function Home() {
 
   /* =========================================
      로딩
-  ========================================= */
+========================================= */
 
   if (loading) {
     return (
@@ -983,7 +1070,7 @@ export default function Home() {
 
   /* =========================================
      화면
-  ========================================= */
+========================================= */
 
   return (
     <main className="min-h-screen bg-gray-100 text-gray-900">
@@ -1087,14 +1174,79 @@ export default function Home() {
 
         <div className="mt-5 rounded-xl bg-white p-5 shadow">
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_260px]">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[180px_1fr_260px]">
 
-            {/* 검색 */}
+            {/* 검색 항목 */}
 
             <div>
 
               <label className="mb-2 block text-sm font-medium text-gray-700">
-                🔍 검색
+                🔍 검색 항목
+              </label>
+
+              <select
+                value={
+                  searchField
+                }
+                onChange={(e) => {
+                  setSearchField(
+                    e.target
+                      .value
+                  );
+
+                  /*
+                   * 검색항목 변경 시
+                   * 검색어 초기화
+                   */
+                  setSearchText(
+                    ""
+                  );
+                }}
+                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
+              >
+
+                <option value="name">
+                  이름
+                </option>
+
+                <option value="lot">
+                  LOT 번호
+                </option>
+
+                <option value="supplier">
+                  공급처
+                </option>
+
+                <option value="request_date">
+                  의뢰일자
+                </option>
+
+                <option value="note">
+                  비고
+                </option>
+
+                <option value="result">
+                  판정
+                </option>
+
+                <option value="status">
+                  상태
+                </option>
+
+                <option value="all">
+                  전체
+                </option>
+
+              </select>
+
+            </div>
+
+            {/* 검색어 */}
+
+            <div>
+
+              <label className="mb-2 block text-sm font-medium text-gray-700">
+                검색어
               </label>
 
               <div className="relative">
@@ -1112,7 +1264,30 @@ export default function Home() {
                         .value
                     )
                   }
-                  placeholder="이름, LOT, 공급처, 날짜, 비고, 합격/불합격, 상태 검색"
+                  placeholder={
+                    searchField ===
+                    "name"
+                      ? "이름을 입력하세요"
+                      : searchField ===
+                        "lot"
+                      ? "LOT 번호를 입력하세요"
+                      : searchField ===
+                        "supplier"
+                      ? "공급처를 입력하세요"
+                      : searchField ===
+                        "request_date"
+                      ? "예: 2026-08"
+                      : searchField ===
+                        "note"
+                      ? "비고를 입력하세요"
+                      : searchField ===
+                        "result"
+                      ? "합격 또는 불합격"
+                      : searchField ===
+                        "status"
+                      ? "분석대기 / 분석완료 / 폐기예정 / 폐기완료"
+                      : "검색어를 입력하세요"
+                  }
                   className="w-full rounded-lg border border-gray-300 px-4 py-3 pr-20 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                 />
 
@@ -1192,25 +1367,29 @@ export default function Home() {
 
           {/* 검색 결과 수 */}
 
-          <div className="mt-4 flex items-center justify-between text-sm text-gray-500">
+          <div className="mt-4 flex items-center justify-between border-t pt-4 text-sm text-gray-500">
 
             <span>
               전체{" "}
+
               <strong className="text-gray-900">
                 {
                   requests.length
                 }
               </strong>
+
               건
             </span>
 
             <span>
               검색 결과{" "}
+
               <strong className="text-blue-600">
                 {
                   filteredAndSortedRequests.length
                 }
               </strong>
+
               건
             </span>
 
@@ -1348,7 +1527,7 @@ export default function Home() {
         )}
 
         {/* =====================================
-            분석결과
+            분석결과 입력
         ===================================== */}
 
         {showResultForm && (
@@ -1360,7 +1539,7 @@ export default function Home() {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 
-              {/* 판정 */}
+              {/* 합격 / 불합격 */}
 
               <div>
 
@@ -1434,8 +1613,6 @@ export default function Home() {
               로 자동 계산됩니다.
 
             </p>
-
-            {/* 버튼 */}
 
             <div className="mt-5 flex justify-end gap-2">
 
@@ -1534,6 +1711,7 @@ export default function Home() {
 
                 {filteredAndSortedRequests.map(
                   (item) => {
+
                     const status =
                       getDisplayStatus(
                         item
@@ -1785,7 +1963,9 @@ export default function Home() {
 
           </div>
 
-          {/* 검색 결과 없음 */}
+          {/* ===================================
+              검색 결과 없음
+          =================================== */}
 
           {filteredAndSortedRequests.length ===
             0 && (
