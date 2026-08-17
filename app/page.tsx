@@ -10,7 +10,7 @@ type Request = {
   supplier: string | null;
   request_date: string;
 
-  // 기존 analysis_info 컬럼을 "비고"로 사용
+  // 기존 analysis_info 컬럼을 비고로 사용
   analysis_info: string | null;
 
   // 합격 / 불합격
@@ -28,35 +28,23 @@ type Request = {
 ========================================= */
 
 function addFourMonths(dateString: string) {
-  const date = new Date(
-    dateString + "T00:00:00"
-  );
+  const date = new Date(dateString + "T00:00:00");
 
-  date.setMonth(
-    date.getMonth() + 4
-  );
+  date.setMonth(date.getMonth() + 4);
 
-  return date
-    .toISOString()
-    .split("T")[0];
+  return date.toISOString().split("T")[0];
 }
 
 function getYearMonth(dateString: string) {
-  return dateString.substring(
-    0,
-    7
-  );
+  return dateString.substring(0, 7);
 }
 
 function getCurrentYearMonth() {
   const today = new Date();
 
-  const year =
-    today.getFullYear();
+  const year = today.getFullYear();
 
-  const month = String(
-    today.getMonth() + 1
-  ).padStart(2, "0");
+  const month = String(today.getMonth() + 1).padStart(2, "0");
 
   return `${year}-${month}`;
 }
@@ -65,38 +53,22 @@ function getCurrentYearMonth() {
    상태
 ========================================= */
 
-function getDisplayStatus(
-  item: Request
-) {
-  if (
-    item.status === "DISPOSED"
-  ) {
+function getDisplayStatus(item: Request) {
+  if (item.status === "DISPOSED") {
     return "폐기완료";
   }
 
-  if (
-    item.status === "COMPLETED" &&
-    item.disposal_due_date
-  ) {
-    const currentMonth =
-      getCurrentYearMonth();
+  if (item.status === "COMPLETED" && item.disposal_due_date) {
+    const currentMonth = getCurrentYearMonth();
 
-    const disposalMonth =
-      getYearMonth(
-        item.disposal_due_date
-      );
+    const disposalMonth = getYearMonth(item.disposal_due_date);
 
-    if (
-      currentMonth >=
-      disposalMonth
-    ) {
+    if (currentMonth >= disposalMonth) {
       return "폐기예정";
     }
   }
 
-  if (
-    item.status === "COMPLETED"
-  ) {
+  if (item.status === "COMPLETED") {
     return "분석완료";
   }
 
@@ -112,127 +84,73 @@ export default function Home() {
      데이터
   ======================================= */
 
-  const [
-    requests,
-    setRequests,
-  ] = useState<Request[]>([]);
+  const [requests, setRequests] = useState<Request[]>([]);
 
-  const [
-    loading,
-    setLoading,
-  ] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   /* =======================================
      화면
   ======================================= */
 
-  const [
-    showForm,
-    setShowForm,
-  ] = useState(false);
+  const [showForm, setShowForm] = useState(false);
 
-  const [
-    showResultForm,
-    setShowResultForm,
-  ] = useState(false);
+  const [showResultForm, setShowResultForm] = useState(false);
 
   /* =======================================
      수정
   ======================================= */
 
-  const [
-    editingId,
-    setEditingId,
-  ] = useState<number | null>(
-    null
-  );
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   /* =======================================
      분석결과 선택
   ======================================= */
 
-  const [
-    selectedId,
-    setSelectedId,
-  ] = useState<number | null>(
-    null
-  );
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   /* =======================================
      기본정보
   ======================================= */
 
-  const [
-    name,
-    setName,
-  ] = useState("");
+  const [name, setName] = useState("");
 
-  const [
-    lotNumber,
-    setLotNumber,
-  ] = useState("");
+  const [lotNumber, setLotNumber] = useState("");
 
-  const [
-    supplier,
-    setSupplier,
-  ] = useState("");
+  const [supplier, setSupplier] = useState("");
 
-  const [
-    requestDate,
-    setRequestDate,
-  ] = useState("");
+  const [requestDate, setRequestDate] = useState("");
 
   /* =======================================
      비고
   ======================================= */
 
-  const [
-    analysisInfo,
-    setAnalysisInfo,
-  ] = useState("");
+  const [analysisInfo, setAnalysisInfo] = useState("");
 
   /* =======================================
      합격 / 불합격
   ======================================= */
 
-  const [
-    resultStatus,
-    setResultStatus,
-  ] = useState("");
+  const [resultStatus, setResultStatus] = useState("");
 
   /* =======================================
      메시지
   ======================================= */
 
-  const [
-    message,
-    setMessage,
-  ] = useState("");
+  const [message, setMessage] = useState("");
 
   /* =======================================
      검색
   ======================================= */
 
-  const [
-    searchText,
-    setSearchText,
-  ] = useState("");
+  const [searchText, setSearchText] = useState("");
 
-  const [
-    searchField,
-    setSearchField,
-  ] = useState("name");
+  const [searchField, setSearchField] = useState("name");
 
   /* =======================================
      정렬
   ======================================= */
 
-  const [
-    sortOption,
-    setSortOption,
-  ] = useState(
-    "request-newest"
-  );
+  const [sortOption, setSortOption] = useState("request-newest");
 
   /* =========================================
      처음 실행
@@ -249,28 +167,17 @@ export default function Home() {
   async function loadRequests() {
     setLoading(true);
 
-    const {
-      data,
-      error,
-    } = await supabase
+    const { data, error } = await supabase
       .from("analysis_requests")
       .select("*")
-      .order(
-        "created_at",
-        {
-          ascending: false,
-        }
-      );
+      .order("created_at", {
+        ascending: false,
+      });
 
     if (error) {
-      setMessage(
-        "불러오기 실패: " +
-          error.message
-      );
+      setMessage("불러오기 실패: " + error.message);
     } else {
-      setRequests(
-        (data || []) as Request[]
-      );
+      setRequests((data || []) as Request[]);
     }
 
     setLoading(false);
@@ -296,17 +203,11 @@ export default function Home() {
 
   /* =========================================
      신규 등록 / 수정
-========================================= */
+  ========================================= */
 
   async function addRequest() {
-    if (
-      !name ||
-      !lotNumber ||
-      !requestDate
-    ) {
-      setMessage(
-        "이름, LOT 번호, 의뢰일자는 필수입니다."
-      );
+    if (!name || !lotNumber || !requestDate) {
+      setMessage("이름, LOT 번호, 의뢰일자는 필수입니다.");
 
       return;
     }
@@ -315,48 +216,29 @@ export default function Home() {
        수정
     ===================================== */
 
-    if (
-      editingId !== null
-    ) {
-      const {
-        error,
-      } = await supabase
-        .from(
-          "analysis_requests"
-        )
+    if (editingId !== null) {
+      const { error } = await supabase
+        .from("analysis_requests")
         .update({
           name: name,
 
-          lot_number:
-            lotNumber,
+          lot_number: lotNumber,
 
-          supplier:
-            supplier || null,
+          supplier: supplier || null,
 
-          request_date:
-            requestDate,
+          request_date: requestDate,
 
-          // 비고
-          analysis_info:
-            analysisInfo || null,
+          analysis_info: analysisInfo || null,
         })
-        .eq(
-          "id",
-          editingId
-        );
+        .eq("id", editingId);
 
       if (error) {
-        setMessage(
-          "수정 실패: " +
-            error.message
-        );
+        setMessage("수정 실패: " + error.message);
 
         return;
       }
 
-      setMessage(
-        "분석의뢰가 수정되었습니다."
-      );
+      setMessage("분석의뢰가 수정되었습니다.");
     }
 
     /* =====================================
@@ -364,44 +246,29 @@ export default function Home() {
     ===================================== */
 
     else {
-      const {
-        error,
-      } = await supabase
-        .from(
-          "analysis_requests"
-        )
+      const { error } = await supabase
+        .from("analysis_requests")
         .insert({
           name: name,
 
-          lot_number:
-            lotNumber,
+          lot_number: lotNumber,
 
-          supplier:
-            supplier || null,
+          supplier: supplier || null,
 
-          request_date:
-            requestDate,
+          request_date: requestDate,
 
-          // 비고
-          analysis_info:
-            analysisInfo || null,
+          analysis_info: analysisInfo || null,
 
-          status:
-            "PENDING",
+          status: "PENDING",
         });
 
       if (error) {
-        setMessage(
-          "저장 실패: " +
-            error.message
-        );
+        setMessage("저장 실패: " + error.message);
 
         return;
       }
 
-      setMessage(
-        "분석의뢰가 저장되었습니다."
-      );
+      setMessage("분석의뢰가 저장되었습니다.");
     }
 
     clearForm();
@@ -413,46 +280,26 @@ export default function Home() {
 
   /* =========================================
      분석결과 입력창
-     
-     의뢰 등록 때 작성한 비고를
-     자동으로 불러옴
   ========================================= */
 
-  function openResultForm(
-    id: number
-  ) {
-    const selectedItem =
-      requests.find(
-        (item) =>
-          item.id === id
-      );
+  function openResultForm(id: number) {
+    const selectedItem = requests.find(
+      (item) => item.id === id
+    );
 
     if (!selectedItem) {
-      setMessage(
-        "분석의뢰 정보를 찾을 수 없습니다."
-      );
+      setMessage("분석의뢰 정보를 찾을 수 없습니다.");
 
       return;
     }
 
     setSelectedId(id);
 
-    /*
-     * 기존 비고 표시
-     */
-    setAnalysisInfo(
-      selectedItem.analysis_info ||
-        ""
-    );
+    setAnalysisInfo(selectedItem.analysis_info || "");
 
-    /*
-     * 판정은 새로 선택
-     */
     setResultStatus("");
 
-    setShowResultForm(
-      true
-    );
+    setShowResultForm(true);
 
     setShowForm(false);
 
@@ -461,34 +308,25 @@ export default function Home() {
 
   /* =========================================
      분석완료
-========================================= */
+  ========================================= */
 
   async function completeAnalysis() {
-    if (
-      selectedId === null
-    ) {
+    if (selectedId === null) {
       return;
     }
 
     if (!resultStatus) {
-      setMessage(
-        "합격 또는 불합격을 선택해주세요."
-      );
+      setMessage("합격 또는 불합격을 선택해주세요.");
 
       return;
     }
 
-    const selectedItem =
-      requests.find(
-        (item) =>
-          item.id ===
-          selectedId
-      );
+    const selectedItem = requests.find(
+      (item) => item.id === selectedId
+    );
 
     if (!selectedItem) {
-      setMessage(
-        "분석의뢰 정보를 찾을 수 없습니다."
-      );
+      setMessage("분석의뢰 정보를 찾을 수 없습니다.");
 
       return;
     }
@@ -497,65 +335,32 @@ export default function Home() {
      * 의뢰일 기준 4개월 후
      */
 
-    const disposalDate =
-      addFourMonths(
-        selectedItem.request_date
-      );
+    const disposalDate = addFourMonths(
+      selectedItem.request_date
+    );
 
-    const {
-      error,
-    } = await supabase
-      .from(
-        "analysis_requests"
-      )
+    const { error } = await supabase
+      .from("analysis_requests")
       .update({
-        /*
-         * 비고
-         */
-        analysis_info:
-          analysisInfo || null,
+        analysis_info: analysisInfo || null,
 
-        /*
-         * 합격 / 불합격
-         */
-        result_status:
-          resultStatus,
+        result_status: resultStatus,
 
-        /*
-         * 분석완료일
-         */
-        analysis_completed_at:
-          new Date().toISOString(),
+        analysis_completed_at: new Date().toISOString(),
 
-        /*
-         * 폐기예정일
-         */
-        disposal_due_date:
-          disposalDate,
+        disposal_due_date: disposalDate,
 
-        /*
-         * 상태
-         */
-        status:
-          "COMPLETED",
+        status: "COMPLETED",
       })
-      .eq(
-        "id",
-        selectedId
-      );
+      .eq("id", selectedId);
 
     if (error) {
-      setMessage(
-        "분석완료 처리 실패: " +
-          error.message
-      );
+      setMessage("분석완료 처리 실패: " + error.message);
 
       return;
     }
 
-    setShowResultForm(
-      false
-    );
+    setShowResultForm(false);
 
     setSelectedId(null);
 
@@ -574,202 +379,118 @@ export default function Home() {
 
   /* =========================================
      폐기완료
-========================================= */
+  ========================================= */
 
-  async function disposeRequest(
-    id: number
-  ) {
-    const ok =
-      window.confirm(
-        "정말 폐기완료 처리하시겠습니까?"
-      );
+  async function disposeRequest(id: number) {
+    const ok = window.confirm(
+      "정말 폐기완료 처리하시겠습니까?"
+    );
 
     if (!ok) {
       return;
     }
 
-    const {
-      error,
-    } = await supabase
-      .from(
-        "analysis_requests"
-      )
+    const { error } = await supabase
+      .from("analysis_requests")
       .update({
-        status:
-          "DISPOSED",
+        status: "DISPOSED",
 
-        disposed_at:
-          new Date().toISOString(),
+        disposed_at: new Date().toISOString(),
       })
-      .eq(
-        "id",
-        id
-      );
+      .eq("id", id);
 
     if (error) {
-      setMessage(
-        "폐기 처리 실패: " +
-          error.message
-      );
+      setMessage("폐기 처리 실패: " + error.message);
 
       return;
     }
 
-    setMessage(
-      "폐기완료 처리되었습니다."
-    );
+    setMessage("폐기완료 처리되었습니다.");
 
     await loadRequests();
   }
 
   /* =========================================
      삭제
-========================================= */
+  ========================================= */
 
-  async function deleteRequest(
-    id: number
-  ) {
-    const ok =
-      window.confirm(
-        "정말 이 분석의뢰를 삭제하시겠습니까?\n\n삭제하면 복구할 수 없습니다."
-      );
+  async function deleteRequest(id: number) {
+    const ok = window.confirm(
+      "정말 이 분석의뢰를 삭제하시겠습니까?\n\n삭제하면 복구할 수 없습니다."
+    );
 
     if (!ok) {
       return;
     }
 
-    const {
-      error,
-    } = await supabase
-      .from(
-        "analysis_requests"
-      )
+    const { error } = await supabase
+      .from("analysis_requests")
       .delete()
-      .eq(
-        "id",
-        id
-      );
+      .eq("id", id);
 
     if (error) {
-      setMessage(
-        "삭제 실패: " +
-          error.message
-      );
+      setMessage("삭제 실패: " + error.message);
 
       return;
     }
 
-    setMessage(
-      "분석의뢰가 삭제되었습니다."
-    );
+    setMessage("분석의뢰가 삭제되었습니다.");
 
     await loadRequests();
   }
 
   /* =========================================
      수정
-     
-     비고도 수정
-========================================= */
+  ========================================= */
 
-  function openEditForm(
-    item: Request
-  ) {
-    setEditingId(
-      item.id
-    );
+  function openEditForm(item: Request) {
+    setEditingId(item.id);
 
-    setName(
-      item.name
-    );
+    setName(item.name);
 
-    setLotNumber(
-      item.lot_number
-    );
+    setLotNumber(item.lot_number);
 
-    setSupplier(
-      item.supplier || ""
-    );
+    setSupplier(item.supplier || "");
 
-    setRequestDate(
-      item.request_date
-    );
+    setRequestDate(item.request_date);
 
-    /*
-     * 비고
-     */
-    setAnalysisInfo(
-      item.analysis_info ||
-        ""
-    );
+    setAnalysisInfo(item.analysis_info || "");
 
     setShowForm(true);
 
-    setShowResultForm(
-      false
-    );
+    setShowResultForm(false);
 
     setMessage("");
   }
 
   /* =========================================
      복사
-     
-     기존 의뢰일자를 그대로 복사
-     비고도 그대로 복사
-========================================= */
+  ========================================= */
 
-  function openCopyForm(
-    item: Request
-  ) {
-    /*
-     * 신규 등록으로 처리
-     */
+  function openCopyForm(item: Request) {
     setEditingId(null);
 
-    /*
-     * 이름
-     */
-    setName(
-      item.name
-    );
+    setName(item.name);
+
+    setLotNumber(item.lot_number);
+
+    setSupplier(item.supplier || "");
 
     /*
-     * LOT
+     * 기존 의뢰일자 그대로 복사
      */
-    setLotNumber(
-      item.lot_number
-    );
+
+    setRequestDate(item.request_date);
 
     /*
-     * 공급처
+     * 기존 비고 그대로 복사
      */
-    setSupplier(
-      item.supplier || ""
-    );
 
-    /*
-     * ★ 기존 의뢰일자 그대로
-     *
-     * 오늘 날짜로 바꾸지 않음
-     */
-    setRequestDate(
-      item.request_date
-    );
-
-    /*
-     * ★ 기존 비고 그대로
-     */
-    setAnalysisInfo(
-      item.analysis_info ||
-        ""
-    );
+    setAnalysisInfo(item.analysis_info || "");
 
     setShowForm(true);
 
-    setShowResultForm(
-      false
-    );
+    setShowResultForm(false);
 
     setMessage(
       "기존 의뢰 내용을 복사했습니다. 필요한 내용을 수정한 후 저장하세요."
@@ -778,336 +499,218 @@ export default function Home() {
 
   /* =========================================
      검색 + 정렬
-     
-     Supabase를 건드리지 않고
-     화면에서만 검색 / 정렬
-========================================= */
+  ========================================= */
 
-  const filteredAndSortedRequests =
-    useMemo(() => {
-      const keyword =
-        searchText
-          .trim()
-          .toLowerCase();
+  const filteredAndSortedRequests = useMemo(() => {
+    const keyword = searchText.trim().toLowerCase();
 
-      /*
-       * 검색
-       */
+    let result = requests.filter((item) => {
+      if (!keyword) {
+        return true;
+      }
 
-      let result =
-        requests.filter(
-          (item) => {
-            /*
-             * 검색어가 없으면
-             * 전체 표시
-             */
-            if (!keyword) {
-              return true;
-            }
+      const status = getDisplayStatus(item);
 
-            const status =
-              getDisplayStatus(
-                item
-              );
+      let targetText = "";
 
-            let targetText =
-              "";
+      switch (searchField) {
+        case "name":
+          targetText = item.name;
+          break;
 
-            switch (
-              searchField
-            ) {
-              /*
-               * 이름
-               */
-              case "name":
-                targetText =
-                  item.name;
-                break;
+        case "lot":
+          targetText = item.lot_number;
+          break;
 
-              /*
-               * LOT
-               */
-              case "lot":
-                targetText =
-                  item.lot_number;
-                break;
+        case "supplier":
+          targetText = item.supplier || "";
+          break;
 
-              /*
-               * 공급처
-               */
-              case "supplier":
-                targetText =
-                  item.supplier ||
-                  "";
-                break;
+        case "request_date":
+          targetText = item.request_date;
+          break;
 
-              /*
-               * 의뢰일자
-               */
-              case "request_date":
-                targetText =
-                  item.request_date;
-                break;
+        case "note":
+          targetText = item.analysis_info || "";
+          break;
 
-              /*
-               * 비고
-               */
-              case "note":
-                targetText =
-                  item.analysis_info ||
-                  "";
-                break;
+        case "result":
+          targetText = item.result_status || "";
+          break;
 
-              /*
-               * 판정
-               */
-              case "result":
-                targetText =
-                  item.result_status ||
-                  "";
-                break;
+        case "status":
+          targetText = status;
+          break;
 
-              /*
-               * 상태
-               */
-              case "status":
-                targetText =
-                  status;
-                break;
+        case "all":
+          targetText = [
+            item.name,
+            item.lot_number,
+            item.supplier || "",
+            item.request_date,
+            item.analysis_info || "",
+            item.result_status || "",
+            status,
+          ].join(" ");
 
-              /*
-               * 전체
-               */
-              case "all":
-                targetText = [
-                  item.name,
-                  item.lot_number,
-                  item.supplier ||
-                    "",
-                  item.request_date,
-                  item.analysis_info ||
-                    "",
-                  item.result_status ||
-                    "",
-                  status,
-                ].join(" ");
+          break;
 
-                break;
+        default:
+          targetText = item.name;
+      }
 
-              default:
-                targetText =
-                  item.name;
-            }
+      return targetText.toLowerCase().includes(keyword);
+    });
 
-            return targetText
-              .toLowerCase()
-              .includes(
-                keyword
-              );
-          }
-        );
+    /* =====================================
+       정렬
+    ===================================== */
 
-      /*
-       * 정렬
-       */
+    result.sort((a, b) => {
+      switch (sortOption) {
+        case "request-newest":
+          return (
+            new Date(b.request_date).getTime() -
+            new Date(a.request_date).getTime()
+          );
 
-      result.sort(
-        (a, b) => {
-          switch (
-            sortOption
-          ) {
-            /*
-             * 최신 의뢰일자
-             */
-            case "request-newest":
-              return (
-                new Date(
-                  b.request_date
-                ).getTime() -
-                new Date(
-                  a.request_date
-                ).getTime()
-              );
+        case "request-oldest":
+          return (
+            new Date(a.request_date).getTime() -
+            new Date(b.request_date).getTime()
+          );
 
-            /*
-             * 오래된 의뢰일자
-             */
-            case "request-oldest":
-              return (
-                new Date(
-                  a.request_date
-                ).getTime() -
-                new Date(
-                  b.request_date
-                ).getTime()
-              );
+        case "name-asc":
+          return a.name.localeCompare(b.name, "ko");
 
-            /*
-             * 이름순
-             */
-            case "name-asc":
-              return a.name.localeCompare(
-                b.name,
-                "ko"
-              );
+        case "lot-asc":
+          return a.lot_number.localeCompare(b.lot_number);
 
-            /*
-             * LOT 순
-             */
-            case "lot-asc":
-              return a.lot_number.localeCompare(
-                b.lot_number
-              );
+        case "status":
+          return getDisplayStatus(a).localeCompare(
+            getDisplayStatus(b),
+            "ko"
+          );
 
-            /*
-             * 상태순
-             */
-            case "status":
-              return getDisplayStatus(
-                a
-              ).localeCompare(
-                getDisplayStatus(
-                  b
-                ),
-                "ko"
-              );
+        case "disposal-asc":
+          return (
+            new Date(
+              a.disposal_due_date || "9999-12-31"
+            ).getTime() -
+            new Date(
+              b.disposal_due_date || "9999-12-31"
+            ).getTime()
+          );
 
-            /*
-             * 폐기예정월 빠른 순
-             */
-            case "disposal-asc":
-              return (
-                new Date(
-                  a.disposal_due_date ||
-                    "9999-12-31"
-                ).getTime() -
-                new Date(
-                  b.disposal_due_date ||
-                    "9999-12-31"
-                ).getTime()
-              );
+        case "disposal-desc":
+          return (
+            new Date(
+              b.disposal_due_date || "0001-01-01"
+            ).getTime() -
+            new Date(
+              a.disposal_due_date || "0001-01-01"
+            ).getTime()
+          );
 
-            /*
-             * 폐기예정월 늦은 순
-             */
-            case "disposal-desc":
-              return (
-                new Date(
-                  b.disposal_due_date ||
-                    "0001-01-01"
-                ).getTime() -
-                new Date(
-                  a.disposal_due_date ||
-                    "0001-01-01"
-                ).getTime()
-              );
+        default:
+          return 0;
+      }
+    });
 
-            default:
-              return 0;
-          }
-        }
-      );
-
-      return result;
-    }, [
-      requests,
-      searchText,
-      searchField,
-      sortOption,
-    ]);
+    return result;
+  }, [
+    requests,
+    searchText,
+    searchField,
+    sortOption,
+  ]);
 
   /* =========================================
      통계
-========================================= */
+  ========================================= */
 
-  const pending =
-    requests.filter(
-      (item) =>
-        getDisplayStatus(
-          item
-        ) === "분석대기"
-    ).length;
+  const pending = requests.filter(
+    (item) => getDisplayStatus(item) === "분석대기"
+  ).length;
 
-  const completed =
-    requests.filter(
-      (item) =>
-        getDisplayStatus(
-          item
-        ) === "분석완료"
-    ).length;
+  const completed = requests.filter(
+    (item) => getDisplayStatus(item) === "분석완료"
+  ).length;
 
-  const disposal =
-    requests.filter(
-      (item) =>
-        getDisplayStatus(
-          item
-        ) === "폐기예정"
-    ).length;
+  const disposal = requests.filter(
+    (item) => getDisplayStatus(item) === "폐기예정"
+  ).length;
 
-  const disposed =
-    requests.filter(
-      (item) =>
-        getDisplayStatus(
-          item
-        ) === "폐기완료"
-    ).length;
+  const disposed = requests.filter(
+    (item) => getDisplayStatus(item) === "폐기완료"
+  ).length;
 
   /* =========================================
      로딩
-========================================= */
+  ========================================= */
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-gray-100">
-
-        <p className="text-gray-600">
-          데이터를 불러오는 중...
-        </p>
-
+      <main className="flex min-h-screen items-center justify-center bg-[#f3f4f6]">
+        <div className="rounded-lg border border-gray-200 bg-white px-8 py-6 shadow-sm">
+          <p className="text-sm text-gray-600">
+            데이터를 불러오는 중...
+          </p>
+        </div>
       </main>
     );
   }
 
   /* =========================================
      화면
-========================================= */
+  ========================================= */
 
   return (
-    <main className="min-h-screen bg-gray-100 text-gray-900">
+    <main className="min-h-screen bg-[#f3f4f6] text-gray-800">
 
       {/* =====================================
-          헤더
+          상단 헤더
       ===================================== */}
 
-      <header className="bg-blue-700 text-white shadow">
+      <header className="border-b border-gray-200 bg-white shadow-sm">
 
-        <div className="mx-auto max-w-7xl px-6 py-5">
+        <div className="mx-auto max-w-[1500px] px-5 py-3">
 
-          <h1 className="text-2xl font-bold">
-            🧪 선적전 검사
-          </h1>
+          <div className="flex items-center gap-3">
 
-          <p className="mt-1 text-sm text-blue-100">
-            시료보관 및 폐기 일정 관리
-          </p>
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-xl">
+              🧪
+            </div>
+
+            <div>
+
+              <h1 className="text-lg font-bold text-gray-800">
+                선적전 검사
+              </h1>
+
+              <p className="text-xs text-gray-500">
+                시료보관 및 폐기 일정 관리
+              </p>
+
+            </div>
+
+          </div>
 
         </div>
 
       </header>
 
-      <div className="mx-auto max-w-7xl px-6 py-8">
+      <div className="mx-auto max-w-[1500px] px-5 py-5">
 
         {/* =====================================
             통계
         ===================================== */}
 
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
 
           <Stat
             title="전체 의뢰"
-            value={
-              requests.length
-            }
+            value={requests.length}
             color="blue"
           />
 
@@ -1141,29 +744,33 @@ export default function Home() {
             제목 + 등록
         ===================================== */}
 
-        <div className="mt-8 flex items-center justify-between">
+        <div className="mt-5 flex items-center justify-between border-b border-gray-200 pb-3">
 
-          <h2 className="text-xl font-bold">
-            분석의뢰 목록
-          </h2>
+          <div>
+
+            <h2 className="text-lg font-bold text-gray-800">
+              시료보관 및 폐기 일정
+            </h2>
+
+            <p className="mt-1 text-xs text-gray-500">
+              분석 의뢰 시료의 보관 현황 및 폐기 일정을 관리합니다.
+            </p>
+
+          </div>
 
           <button
             onClick={() => {
               clearForm();
 
-              setShowForm(
-                !showForm
-              );
+              setShowForm(!showForm);
 
-              setShowResultForm(
-                false
-              );
+              setShowResultForm(false);
 
               setMessage("");
             }}
-            className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
+            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
           >
-            + 분석의뢰 등록
+            + 시료 등록
           </button>
 
         </div>
@@ -1172,224 +779,142 @@ export default function Home() {
             검색 + 정렬
         ===================================== */}
 
-        <div className="mt-5 rounded-xl bg-white p-5 shadow">
+        <div className="mt-4 rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-[180px_1fr_260px]">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-[150px_1fr_220px]">
 
             {/* 검색 항목 */}
 
-            <div>
+            <select
+              value={searchField}
+              onChange={(e) => {
+                setSearchField(e.target.value);
 
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                🔍 검색 항목
-              </label>
+                setSearchText("");
+              }}
+              className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+            >
 
-              <select
-                value={
-                  searchField
-                }
-                onChange={(e) => {
-                  setSearchField(
-                    e.target
-                      .value
-                  );
+              <option value="name">
+                이름
+              </option>
 
-                  /*
-                   * 검색항목 변경 시
-                   * 검색어 초기화
-                   */
-                  setSearchText(
-                    ""
-                  );
-                }}
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
-              >
+              <option value="lot">
+                LOT 번호
+              </option>
 
-                <option value="name">
-                  이름
-                </option>
+              <option value="supplier">
+                공급처
+              </option>
 
-                <option value="lot">
-                  LOT 번호
-                </option>
+              <option value="request_date">
+                의뢰일자
+              </option>
 
-                <option value="supplier">
-                  공급처
-                </option>
+              <option value="note">
+                비고
+              </option>
 
-                <option value="request_date">
-                  의뢰일자
-                </option>
+              <option value="result">
+                판정
+              </option>
 
-                <option value="note">
-                  비고
-                </option>
+              <option value="status">
+                상태
+              </option>
 
-                <option value="result">
-                  판정
-                </option>
+              <option value="all">
+                전체
+              </option>
 
-                <option value="status">
-                  상태
-                </option>
-
-                <option value="all">
-                  전체
-                </option>
-
-              </select>
-
-            </div>
+            </select>
 
             {/* 검색어 */}
 
-            <div>
+            <div className="relative">
 
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                검색어
-              </label>
+              <input
+                type="text"
+                value={searchText}
+                onChange={(e) =>
+                  setSearchText(e.target.value)
+                }
+                placeholder="🔍 검색어를 입력하세요"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 pr-16 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-100"
+              />
 
-              <div className="relative">
-
-                <input
-                  type="text"
-                  value={
-                    searchText
+              {searchText && (
+                <button
+                  onClick={() =>
+                    setSearchText("")
                   }
-                  onChange={(
-                    e
-                  ) =>
-                    setSearchText(
-                      e.target
-                        .value
-                    )
-                  }
-                  placeholder={
-                    searchField ===
-                    "name"
-                      ? "이름을 입력하세요"
-                      : searchField ===
-                        "lot"
-                      ? "LOT 번호를 입력하세요"
-                      : searchField ===
-                        "supplier"
-                      ? "공급처를 입력하세요"
-                      : searchField ===
-                        "request_date"
-                      ? "예: 2026-08"
-                      : searchField ===
-                        "note"
-                      ? "비고를 입력하세요"
-                      : searchField ===
-                        "result"
-                      ? "합격 또는 불합격"
-                      : searchField ===
-                        "status"
-                      ? "분석대기 / 분석완료 / 폐기예정 / 폐기완료"
-                      : "검색어를 입력하세요"
-                  }
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 pr-20 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                />
-
-                {searchText && (
-                  <button
-                    onClick={() =>
-                      setSearchText(
-                        ""
-                      )
-                    }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded bg-gray-100 px-3 py-1 text-xs text-gray-600 hover:bg-gray-200"
-                  >
-                    초기화
-                  </button>
-                )}
-
-              </div>
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded bg-gray-100 px-2 py-1 text-xs text-gray-500 hover:bg-gray-200"
+                >
+                  초기화
+                </button>
+              )}
 
             </div>
 
             {/* 정렬 */}
 
-            <div>
+            <select
+              value={sortOption}
+              onChange={(e) =>
+                setSortOption(e.target.value)
+              }
+              className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+            >
 
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                ↕️ 정렬
-              </label>
+              <option value="request-newest">
+                최신 의뢰일자순
+              </option>
 
-              <select
-                value={
-                  sortOption
-                }
-                onChange={(
-                  e
-                ) =>
-                  setSortOption(
-                    e.target
-                      .value
-                  )
-                }
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500"
-              >
+              <option value="request-oldest">
+                오래된 의뢰일자순
+              </option>
 
-                <option value="request-newest">
-                  최신 의뢰일자순
-                </option>
+              <option value="name-asc">
+                이름순
+              </option>
 
-                <option value="request-oldest">
-                  오래된 의뢰일자순
-                </option>
+              <option value="lot-asc">
+                LOT 번호순
+              </option>
 
-                <option value="name-asc">
-                  이름순
-                </option>
+              <option value="status">
+                상태순
+              </option>
 
-                <option value="lot-asc">
-                  LOT 번호순
-                </option>
+              <option value="disposal-asc">
+                폐기예정월 빠른 순
+              </option>
 
-                <option value="status">
-                  상태순
-                </option>
+              <option value="disposal-desc">
+                폐기예정월 늦은 순
+              </option>
 
-                <option value="disposal-asc">
-                  폐기예정월 빠른 순
-                </option>
-
-                <option value="disposal-desc">
-                  폐기예정월 늦은 순
-                </option>
-
-              </select>
-
-            </div>
+            </select>
 
           </div>
 
-          {/* 검색 결과 수 */}
+          {/* 검색 결과 */}
 
-          <div className="mt-4 flex items-center justify-between border-t pt-4 text-sm text-gray-500">
+          <div className="mt-3 flex justify-between border-t border-gray-100 pt-3 text-xs text-gray-500">
 
             <span>
               전체{" "}
-
-              <strong className="text-gray-900">
-                {
-                  requests.length
-                }
+              <strong className="text-gray-800">
+                {requests.length}
               </strong>
-
               건
             </span>
 
             <span>
               검색 결과{" "}
-
               <strong className="text-blue-600">
-                {
-                  filteredAndSortedRequests.length
-                }
+                {filteredAndSortedRequests.length}
               </strong>
-
               건
             </span>
 
@@ -1402,10 +927,8 @@ export default function Home() {
         ===================================== */}
 
         {message && (
-          <div className="mt-4 rounded-lg border bg-white p-4 text-sm shadow">
-
+          <div className="mt-3 rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-sm">
             {message}
-
           </div>
         )}
 
@@ -1414,85 +937,58 @@ export default function Home() {
         ===================================== */}
 
         {showForm && (
-          <div className="mt-5 rounded-xl bg-white p-6 shadow">
+          <div className="mt-4 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
 
-            <h3 className="mb-5 text-lg font-bold">
+            <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
 
-              {editingId !==
-              null
-                ? "✏️ 분석의뢰 수정"
-                : "➕ 새로운 분석의뢰"}
+              <h3 className="text-base font-bold text-gray-800">
 
-            </h3>
+                {editingId !== null
+                  ? "✏️ 시료 정보 수정"
+                  : "➕ 새로운 시료 등록"}
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+              </h3>
 
-              {/* 이름 */}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-5">
 
               <Input
                 label="이름 *"
                 value={name}
-                onChange={
-                  setName
-                }
+                onChange={setName}
                 placeholder="시료명"
               />
 
-              {/* LOT */}
-
               <Input
                 label="LOT 번호 *"
-                value={
-                  lotNumber
-                }
-                onChange={
-                  setLotNumber
-                }
+                value={lotNumber}
+                onChange={setLotNumber}
                 placeholder="LOT-000"
               />
 
-              {/* 공급처 */}
-
               <Input
                 label="공급처"
-                value={
-                  supplier
-                }
-                onChange={
-                  setSupplier
-                }
+                value={supplier}
+                onChange={setSupplier}
                 placeholder="공급처"
               />
-
-              {/* 의뢰일자 */}
 
               <Input
                 label="의뢰일자 *"
                 type="date"
-                value={
-                  requestDate
-                }
-                onChange={
-                  setRequestDate
-                }
+                value={requestDate}
+                onChange={setRequestDate}
               />
-
-              {/* 비고 */}
 
               <Input
                 label="비고"
-                value={
-                  analysisInfo
-                }
-                onChange={
-                  setAnalysisInfo
-                }
+                value={analysisInfo}
+                onChange={setAnalysisInfo}
                 placeholder="비고"
               />
 
             </div>
-
-            {/* 버튼 */}
 
             <div className="mt-5 flex justify-end gap-2">
 
@@ -1500,23 +996,18 @@ export default function Home() {
                 onClick={() => {
                   clearForm();
 
-                  setShowForm(
-                    false
-                  );
+                  setShowForm(false);
                 }}
-                className="rounded-lg bg-gray-200 px-5 py-3 hover:bg-gray-300"
+                className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
               >
                 취소
               </button>
 
               <button
-                onClick={
-                  addRequest
-                }
-                className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+                onClick={addRequest}
+                className="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
               >
-                {editingId !==
-                null
+                {editingId !== null
                   ? "수정완료"
                   : "저장"}
               </button>
@@ -1531,35 +1022,34 @@ export default function Home() {
         ===================================== */}
 
         {showResultForm && (
-          <div className="mt-5 rounded-xl border-2 border-green-400 bg-white p-6 shadow">
+          <div className="mt-4 rounded-lg border border-green-300 bg-white p-5 shadow-sm">
 
-            <h3 className="mb-5 text-lg font-bold">
-              🔬 분석결과 입력
-            </h3>
+            <div className="mb-4 border-b border-gray-100 pb-3">
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <h3 className="text-base font-bold text-gray-800">
+                🔬 분석결과 입력
+              </h3>
 
-              {/* 합격 / 불합격 */}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+
+              {/* 판정 */}
 
               <div>
 
-                <label className="mb-2 block text-sm font-medium">
+                <label className="mb-2 block text-xs font-semibold text-gray-700">
                   판정 *
                 </label>
 
                 <select
-                  value={
-                    resultStatus
-                  }
-                  onChange={(
-                    e
-                  ) =>
+                  value={resultStatus}
+                  onChange={(e) =>
                     setResultStatus(
-                      e.target
-                        .value
+                      e.target.value
                     )
                   }
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
                 >
 
                   <option value="">
@@ -1582,68 +1072,47 @@ export default function Home() {
 
               <Input
                 label="비고"
-                value={
-                  analysisInfo
-                }
-                onChange={
-                  setAnalysisInfo
-                }
+                value={analysisInfo}
+                onChange={setAnalysisInfo}
                 placeholder="비고"
               />
 
             </div>
 
-            <p className="mt-4 text-sm text-gray-500">
+            <div className="mt-4 rounded-md bg-gray-50 p-3 text-xs leading-6 text-gray-500">
 
-              ※ 의뢰 등록 때 입력한 비고가
-              자동으로 표시됩니다.
-
+              ※ 의뢰 등록 때 입력한 비고가 자동으로 표시됩니다.
               <br />
-
-              ※ 필요하면 이 화면에서
-              비고를 수정할 수 있습니다.
-
+              ※ 필요하면 이 화면에서 비고를 수정할 수 있습니다.
               <br />
-
-              ※ 폐기예정월은 분석완료일이 아니라
-              <strong>
-                {" "}
+              ※ 폐기예정월은 분석완료일이 아니라{" "}
+              <strong className="text-gray-700">
                 의뢰일 기준 4개월 후
               </strong>
               로 자동 계산됩니다.
 
-            </p>
+            </div>
 
             <div className="mt-5 flex justify-end gap-2">
 
               <button
                 onClick={() => {
-                  setShowResultForm(
-                    false
-                  );
+                  setShowResultForm(false);
 
-                  setSelectedId(
-                    null
-                  );
+                  setSelectedId(null);
 
-                  setAnalysisInfo(
-                    ""
-                  );
+                  setAnalysisInfo("");
 
-                  setResultStatus(
-                    ""
-                  );
+                  setResultStatus("");
                 }}
-                className="rounded-lg bg-gray-200 px-5 py-3 hover:bg-gray-300"
+                className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
               >
                 취소
               </button>
 
               <button
-                onClick={
-                  completeAnalysis
-                }
-                className="rounded-lg bg-green-600 px-6 py-3 font-semibold text-white hover:bg-green-700"
+                onClick={completeAnalysis}
+                className="rounded-md bg-green-600 px-5 py-2 text-sm font-semibold text-white hover:bg-green-700"
               >
                 분석완료
               </button>
@@ -1657,49 +1126,53 @@ export default function Home() {
             목록
         ===================================== */}
 
-        <div className="mt-5 overflow-hidden rounded-xl bg-white shadow">
+        <div className="mt-4 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
 
           <div className="overflow-x-auto">
 
-            <table className="w-full min-w-[1100px] text-sm">
+            <table className="w-full min-w-[1200px] text-[13px]">
 
-              <thead className="bg-gray-50">
+              {/* =================================
+                  헤더
+              ================================= */}
 
-                <tr className="border-b">
+              <thead className="bg-[#eef2f7] text-gray-700">
 
-                  <th className="px-4 py-4 text-left">
+                <tr className="border-b border-gray-300">
+
+                  <th className="w-[100px] border-r border-gray-200 px-3 py-3 text-left font-semibold">
                     상태
                   </th>
 
-                  <th className="px-4 py-4 text-left">
+                  <th className="w-[150px] border-r border-gray-200 px-3 py-3 text-left font-semibold">
                     이름
                   </th>
 
-                  <th className="px-4 py-4 text-left">
+                  <th className="w-[150px] border-r border-gray-200 px-3 py-3 text-left font-semibold">
                     LOT
                   </th>
 
-                  <th className="px-4 py-4 text-left">
+                  <th className="w-[150px] border-r border-gray-200 px-3 py-3 text-left font-semibold">
                     공급처
                   </th>
 
-                  <th className="px-4 py-4 text-left">
+                  <th className="w-[120px] border-r border-gray-200 px-3 py-3 text-left font-semibold">
                     의뢰일자
                   </th>
 
-                  <th className="px-4 py-4 text-left">
+                  <th className="w-[100px] border-r border-gray-200 px-3 py-3 text-left font-semibold">
                     판정
                   </th>
 
-                  <th className="px-4 py-4 text-left">
+                  <th className="min-w-[250px] border-r border-gray-200 px-3 py-3 text-left font-semibold">
                     비고
                   </th>
 
-                  <th className="px-4 py-4 text-left">
+                  <th className="w-[130px] border-r border-gray-200 px-3 py-3 text-left font-semibold">
                     폐기예정월
                   </th>
 
-                  <th className="px-4 py-4 text-left">
+                  <th className="min-w-[280px] px-3 py-3 text-left font-semibold">
                     관리
                   </th>
 
@@ -1707,149 +1180,145 @@ export default function Home() {
 
               </thead>
 
+              {/* =================================
+                  내용
+              ================================= */}
+
               <tbody>
 
                 {filteredAndSortedRequests.map(
                   (item) => {
 
                     const status =
-                      getDisplayStatus(
-                        item
-                      );
+                      getDisplayStatus(item);
 
                     return (
                       <tr
-                        key={
-                          item.id
-                        }
-                        className="border-b hover:bg-gray-50"
+                        key={item.id}
+                        className="border-b border-gray-200 bg-white hover:bg-blue-50/40"
                       >
 
                         {/* 상태 */}
 
-                        <td className="px-4 py-4">
+                        <td className="border-r border-gray-100 px-3 py-3">
 
                           <Status
-                            status={
-                              status
-                            }
+                            status={status}
                           />
 
                         </td>
 
                         {/* 이름 */}
 
-                        <td className="px-4 py-4 font-medium">
+                        <td className="border-r border-gray-100 px-3 py-3">
 
-                          {
-                            item.name
-                          }
+                          <div className="font-semibold text-gray-800">
+                            {item.name}
+                          </div>
 
                         </td>
 
                         {/* LOT */}
 
-                        <td className="px-4 py-4">
+                        <td className="border-r border-gray-100 px-3 py-3">
 
-                          {
-                            item.lot_number
-                          }
+                          <span className="font-medium text-gray-700">
+                            {item.lot_number}
+                          </span>
 
                         </td>
 
                         {/* 공급처 */}
 
-                        <td className="px-4 py-4">
+                        <td className="border-r border-gray-100 px-3 py-3">
 
-                          {item.supplier ||
-                            "-"}
+                          {item.supplier || (
+                            <span className="text-gray-400">
+                              -
+                            </span>
+                          )}
 
                         </td>
 
                         {/* 의뢰일자 */}
 
-                        <td className="px-4 py-4">
+                        <td className="border-r border-gray-100 px-3 py-3">
 
-                          {
-                            item.request_date
-                          }
+                          {item.request_date}
 
                         </td>
 
                         {/* 판정 */}
 
-                        <td className="px-4 py-4">
+                        <td className="border-r border-gray-100 px-3 py-3">
 
                           {item.result_status ===
                             "합격" && (
-
-                            <span className="rounded-md bg-green-100 px-3 py-1 font-bold text-green-700">
+                            <span className="inline-flex rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-bold text-green-700">
                               합격
                             </span>
-
                           )}
 
                           {item.result_status ===
                             "불합격" && (
-
-                            <span className="rounded-md bg-red-100 px-3 py-1 font-bold text-red-700">
+                            <span className="inline-flex rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700">
                               불합격
                             </span>
-
                           )}
 
-                          {!item.result_status &&
-                            "-"}
+                          {!item.result_status && (
+                            <span className="text-gray-400">
+                              -
+                            </span>
+                          )}
 
                         </td>
 
                         {/* 비고 */}
 
-                        <td className="max-w-[300px] px-4 py-4">
+                        <td className="max-w-[300px] border-r border-gray-100 px-3 py-3">
 
-                          <div className="whitespace-pre-wrap break-words">
-
-                            {
-                              item.analysis_info ||
-                              "-"
-                            }
-
+                          <div className="whitespace-pre-wrap break-words text-gray-700">
+                            {item.analysis_info || (
+                              <span className="text-gray-400">
+                                -
+                              </span>
+                            )}
                           </div>
 
                         </td>
 
                         {/* 폐기예정월 */}
 
-                        <td className="px-4 py-4">
+                        <td className="border-r border-gray-100 px-3 py-3">
 
                           {item.disposal_due_date ? (
 
                             <span
                               className={
-                                status ===
-                                "폐기예정"
-                                  ? "rounded-md bg-red-100 px-3 py-1 font-bold text-red-700"
+                                status === "폐기예정"
+                                  ? "inline-flex rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700"
                                   : "text-gray-700"
                               }
                             >
-
                               {getYearMonth(
                                 item.disposal_due_date
                               )}
-
                             </span>
 
                           ) : (
-                            "-"
+                            <span className="text-gray-400">
+                              -
+                            </span>
                           )}
 
                         </td>
 
                         {/* 관리 */}
 
-                        <td className="px-4 py-4">
+                        <td className="px-3 py-3">
 
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-wrap gap-1.5">
 
                             {/* 분석결과 */}
 
@@ -1862,7 +1331,7 @@ export default function Home() {
                                     item.id
                                   )
                                 }
-                                className="rounded bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700"
+                                className="rounded-md border border-green-200 bg-green-50 px-2.5 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-100"
                               >
                                 분석결과
                               </button>
@@ -1877,7 +1346,7 @@ export default function Home() {
                                   item
                                 )
                               }
-                              className="rounded bg-blue-500 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-600"
+                              className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                             >
                               복사
                             </button>
@@ -1890,7 +1359,7 @@ export default function Home() {
                                   item
                                 )
                               }
-                              className="rounded bg-orange-500 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-600"
+                              className="rounded-md border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-700 hover:bg-orange-100"
                             >
                               수정
                             </button>
@@ -1903,7 +1372,7 @@ export default function Home() {
                                   item.id
                                 )
                               }
-                              className="rounded bg-gray-500 px-3 py-2 text-xs font-semibold text-white hover:bg-gray-600"
+                              className="rounded-md border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-100"
                             >
                               삭제
                             </button>
@@ -1919,7 +1388,7 @@ export default function Home() {
                                     item.id
                                   )
                                 }
-                                className="rounded bg-red-500 px-3 py-2 text-xs font-semibold text-white hover:bg-red-600"
+                                className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
                               >
                                 폐기
                               </button>
@@ -1931,7 +1400,7 @@ export default function Home() {
                             {status ===
                               "폐기완료" && (
 
-                              <span className="px-2 py-2 text-gray-400">
+                              <span className="px-2 py-1.5 text-xs text-gray-400">
                                 완료
                               </span>
 
@@ -1942,7 +1411,7 @@ export default function Home() {
                             {status ===
                               "분석완료" && (
 
-                              <span className="px-2 py-2 text-gray-400">
+                              <span className="px-2 py-1.5 text-xs text-gray-400">
                                 보관중
                               </span>
 
@@ -1970,20 +1439,22 @@ export default function Home() {
           {filteredAndSortedRequests.length ===
             0 && (
 
-            <div className="p-10 text-center text-gray-500">
+            <div className="border-t border-gray-200 p-10 text-center">
 
               {searchText ? (
                 <>
-                  <p className="font-medium">
+                  <p className="font-medium text-gray-600">
                     검색 결과가 없습니다.
                   </p>
 
-                  <p className="mt-2 text-sm">
+                  <p className="mt-2 text-xs text-gray-400">
                     다른 검색어를 입력해보세요.
                   </p>
                 </>
               ) : (
-                "등록된 분석의뢰가 없습니다."
+                <p className="text-sm text-gray-400">
+                  등록된 분석의뢰가 없습니다.
+                </p>
               )}
 
             </div>
@@ -2013,9 +1484,7 @@ function Input({
 
   value: string;
 
-  onChange: (
-    value: string
-  ) => void;
+  onChange: (value: string) => void;
 
   type?: string;
 
@@ -2024,24 +1493,18 @@ function Input({
   return (
     <div>
 
-      <label className="mb-2 block text-sm font-medium">
-
+      <label className="mb-1.5 block text-xs font-semibold text-gray-700">
         {label}
-
       </label>
 
       <input
         type={type}
         value={value}
-        placeholder={
-          placeholder
-        }
+        placeholder={placeholder}
         onChange={(e) =>
-          onChange(
-            e.target.value
-          )
+          onChange(e.target.value)
         }
-        className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-blue-500"
+        className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-100"
       />
 
     </div>
@@ -2063,38 +1526,36 @@ function Stat({
 
   color: string;
 }) {
-  const colors: Record<
-    string,
-    string
-  > = {
-    blue:
-      "border-blue-500",
+  const colors: Record<string, string> = {
+    blue: "border-blue-500 text-blue-600",
 
-    yellow:
-      "border-yellow-500",
+    yellow: "border-yellow-500 text-yellow-600",
 
-    green:
-      "border-green-500",
+    green: "border-green-500 text-green-600",
 
-    red:
-      "border-red-500",
+    red: "border-red-500 text-red-600",
 
-    gray:
-      "border-gray-400",
+    gray: "border-gray-400 text-gray-600",
   };
 
   return (
     <div
-      className={`rounded-xl border-l-4 ${colors[color]} bg-white p-5 shadow`}
+      className={`rounded-lg border border-gray-200 border-l-4 ${
+        colors[color]
+      } bg-white px-4 py-3 shadow-sm`}
     >
 
-      <p className="text-sm text-gray-500">
-        {title}
-      </p>
+      <div className="flex items-center justify-between">
 
-      <p className="mt-2 text-3xl font-bold">
-        {value}
-      </p>
+        <p className="text-xs font-medium text-gray-500">
+          {title}
+        </p>
+
+        <p className="text-xl font-bold">
+          {value}
+        </p>
+
+      </div>
 
     </div>
   );
@@ -2109,28 +1570,25 @@ function Status({
 }: {
   status: string;
 }) {
-  const styles: Record<
-    string,
-    string
-  > = {
+  const styles: Record<string, string> = {
     분석대기:
-      "bg-yellow-100 text-yellow-700",
+      "border border-yellow-200 bg-yellow-50 text-yellow-700",
 
     분석완료:
-      "bg-green-100 text-green-700",
+      "border border-green-200 bg-green-50 text-green-700",
 
     폐기예정:
-      "bg-red-100 text-red-700",
+      "border border-red-200 bg-red-50 text-red-700",
 
     폐기완료:
-      "bg-gray-100 text-gray-600",
+      "border border-gray-200 bg-gray-100 text-gray-600",
   };
 
   return (
     <span
-      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+      className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold ${
         styles[status] ||
-        "bg-gray-100 text-gray-600"
+        "border border-gray-200 bg-gray-100 text-gray-600"
       }`}
     >
       {status}
