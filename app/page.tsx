@@ -1088,7 +1088,7 @@ export default function Home() {
           </h1>
 
           <p className="mt-1 text-sm text-blue-100">
-            분석 의뢰 및 폐기 일정 관리
+            시료보관 및 폐기 일정 관리
           </p>
 
         </div>
