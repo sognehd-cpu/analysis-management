@@ -750,9 +750,7 @@ export default function Home() {
               시료보관 및 폐기 일정
             </h2>
 
-            <p className="mt-1 text-xs text-gray-500">
-              분석 의뢰 시료의 보관 현황 및 폐기 일정을 관리합니다.
-            </p>
+            
 
           </div>
 
