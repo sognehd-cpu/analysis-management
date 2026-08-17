@@ -1397,14 +1397,7 @@ export default function Home() {
 
                             {/* 폐기완료 */}
 
-                            {status ===
-                              "폐기완료" && (
-
-                              <span className="px-2 py-1.5 text-xs text-gray-400">
-                                완료
-                              </span>
-
-                            )}
+                            
 
                             {/* 분석완료 */}
 
