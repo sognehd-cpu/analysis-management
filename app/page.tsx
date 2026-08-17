@@ -678,9 +678,7 @@ export default function Home() {
 
           <div className="flex items-center gap-3">
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-xl">
-              🧪
-            </div>
+            
 
             <div>
 
