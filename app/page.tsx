@@ -105,6 +105,12 @@ export default function Home() {
   const [detailItem, setDetailItem] = useState<Request | null>(null);
 
   /* =======================================
+     관리 메뉴
+  ======================================= */
+
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+
+  /* =======================================
      수정
   ======================================= */
 
@@ -354,6 +360,7 @@ export default function Home() {
 
     setDetailItem(null);
 
+    setOpenMenuId(null);
 
     setMessage("");
 
@@ -475,6 +482,7 @@ export default function Home() {
       return;
     }
 
+    setOpenMenuId(null);
 
     setMessage(
       "폐기완료 처리되었습니다."
@@ -510,6 +518,7 @@ export default function Home() {
       return;
     }
 
+    setOpenMenuId(null);
 
     setMessage(
       "분석의뢰가 삭제되었습니다."
@@ -543,6 +552,7 @@ export default function Home() {
 
     setDetailItem(null);
 
+    setOpenMenuId(null);
 
     setMessage("");
 
@@ -577,6 +587,7 @@ export default function Home() {
 
     setDetailItem(null);
 
+    setOpenMenuId(null);
 
     setMessage(
       "기존 의뢰 내용을 복사했습니다. 필요한 내용을 수정한 후 저장하세요."
@@ -595,6 +606,7 @@ export default function Home() {
   function openDetail(item: Request) {
     setDetailItem(item);
 
+    setOpenMenuId(null);
   }
 
   /* =========================================
@@ -882,6 +894,9 @@ export default function Home() {
   return (
     <main
       className="min-h-screen bg-[#f4f6f8] text-gray-800"
+      onClick={() =>
+        setOpenMenuId(null)
+      }
     >
       {/* =====================================
           헤더
@@ -1178,6 +1193,8 @@ export default function Home() {
 
         {!showResultForm && (
             <>
+              {!showForm && (
+                <>
               {/* =================================
                   통계
               ================================= */}
@@ -1559,6 +1576,9 @@ export default function Home() {
                 </div>
               )}
 
+                </>
+              )}
+
               {/* =================================
                   목록
               ================================= */}
@@ -1870,8 +1890,10 @@ export default function Home() {
                 )}
 
               </div>
-            </>
-          )}
+                </>
+              )}
+           
+          
 
       </div>
 
