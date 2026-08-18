@@ -250,84 +250,136 @@ export default function Home() {
     setMessage("");
   }
 
-  /* =========================================
-     신규 등록 / 수정
-  ========================================= */
+/* =========================================
+   신규 등록 / 수정
+========================================= */
 
-  async function addRequest() {
-    if (!name || !lotNumber || !requestDate) {
+async function addRequest() {
+  // 필수값 확인
+  if (!name.trim() || !lotNumber.trim() || !requestDate) {
+    setMessage(
+      "이름, LOT 번호, 의뢰일자는 필수입니다."
+    );
+
+    return;
+  }
+
+  // 앞뒤 공백 제거
+  const normalizedName = name.trim();
+  const normalizedLotNumber = lotNumber.trim();
+
+  /* =====================================
+     이름 + LOT번호 중복 확인
+     둘 다 같은 경우에만 중복으로 판단
+  ===================================== */
+
+  const { data: duplicateData, error: duplicateError } =
+    await supabase
+      .from("analysis_requests")
+      .select("id, name, lot_number")
+      .eq("name", normalizedName)
+      .eq("lot_number", normalizedLotNumber);
+
+  if (duplicateError) {
+    setMessage(
+      "중복 확인 실패: " +
+        duplicateError.message
+    );
+
+    return;
+  }
+
+  // 수정할 때는 현재 수정 중인 시료 자신은 제외
+  const duplicateItem = duplicateData?.find(
+    (item) => item.id !== editingId
+  );
+
+  /* =====================================
+     중복 시 경고
+  ===================================== */
+
+  if (duplicateItem) {
+    const confirmed = window.confirm(
+      `이미 같은 이름과 LOT번호의 시료가 등록되어 있습니다.\n\n` +
+      `이름: ${normalizedName}\n` +
+      `LOT번호: ${normalizedLotNumber}\n\n` +
+      `그래도 등록하시겠습니까?`
+    );
+
+    // 취소를 누르면 저장하지 않음
+    if (!confirmed) {
+      return;
+    }
+  }
+
+  /* =====================================
+     수정
+  ===================================== */
+
+  if (editingId !== null) {
+    const { error } = await supabase
+      .from("analysis_requests")
+      .update({
+        name: normalizedName,
+        lot_number: normalizedLotNumber,
+        supplier: supplier.trim() || null,
+        request_date: requestDate,
+        analysis_info: analysisInfo.trim() || null,
+      })
+      .eq("id", editingId);
+
+    if (error) {
       setMessage(
-        "이름, LOT 번호, 의뢰일자는 필수입니다."
+        "수정 실패: " + error.message
       );
 
       return;
     }
 
-    /* =====================================
-       수정
-    ===================================== */
-
-    if (editingId !== null) {
-      const { error } = await supabase
-        .from("analysis_requests")
-        .update({
-          name: name,
-
-          lot_number: lotNumber,
-
-          supplier: supplier || null,
-
-          request_date: requestDate,
-
-          analysis_info: analysisInfo || null,
-        })
-        .eq("id", editingId);
-
-      if (error) {
-        setMessage("수정 실패: " + error.message);
-
-        return;
-      }
-
-      setMessage("분석의뢰가 수정되었습니다.");
-    }
-
-    /* =====================================
-       신규 저장
-    ===================================== */
-
-    else {
-      const { error } = await supabase
-        .from("analysis_requests")
-        .insert({
-          name: name,
-
-          lot_number: lotNumber,
-
-          supplier: supplier || null,
-
-          request_date: requestDate,
-
-          analysis_info: analysisInfo || null,
-
-          status: "PENDING",
-        });
-
-      if (error) {
-        setMessage("저장 실패: " + error.message);
-
-        return;
-      }
-
-      setMessage("분석의뢰가 저장되었습니다.");
-    }
-
-    clearForm();
-
-    setShowForm(false);
-
-    await loadRequests();
+    setMessage(
+      "분석의뢰가 수정되었습니다."
+    );
   }
+
+  /* =====================================
+     신규 저장
+  ===================================== */
+
+  else {
+    const { error } = await supabase
+      .from("analysis_requests")
+      .insert({
+        name: normalizedName,
+        lot_number: normalizedLotNumber,
+        supplier: supplier.trim() || null,
+        request_date: requestDate,
+        analysis_info: analysisInfo.trim() || null,
+        status: "PENDING",
+      });
+
+    if (error) {
+      setMessage(
+        "저장 실패: " + error.message
+      );
+
+      return;
+    }
+
+    setMessage(
+      "분석의뢰가 저장되었습니다."
+    );
+  }
+
+  /* =====================================
+     저장 후 화면 초기화
+  ===================================== */
+
+  clearForm();
+
+  setShowForm(false);
+
+  await loadRequests();
+}
 
   /* =========================================
      분석결과 입력창
@@ -525,7 +577,7 @@ export default function Home() {
     );
     // 삭제한 시료의 상세정보 화면도 닫기
     setDetailItem(null);
-    
+
     await loadRequests();
   }
 
