@@ -523,7 +523,9 @@ export default function Home() {
     setMessage(
       "분석의뢰가 삭제되었습니다."
     );
-
+    // 삭제한 시료의 상세정보 화면도 닫기
+    setDetailItem(null);
+    
     await loadRequests();
   }
 
@@ -2294,7 +2296,7 @@ function DetailModal({
 
         </div>
 
-      </div>
+      </div>검색
     </div>
   );
 }
