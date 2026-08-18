@@ -105,12 +105,6 @@ export default function Home() {
   const [detailItem, setDetailItem] = useState<Request | null>(null);
 
   /* =======================================
-     관리 메뉴
-  ======================================= */
-
-  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
-
-  /* =======================================
      수정
   ======================================= */
 
@@ -360,7 +354,6 @@ export default function Home() {
 
     setDetailItem(null);
 
-    setOpenMenuId(null);
 
     setMessage("");
 
@@ -482,7 +475,6 @@ export default function Home() {
       return;
     }
 
-    setOpenMenuId(null);
 
     setMessage(
       "폐기완료 처리되었습니다."
@@ -518,7 +510,6 @@ export default function Home() {
       return;
     }
 
-    setOpenMenuId(null);
 
     setMessage(
       "분석의뢰가 삭제되었습니다."
@@ -552,7 +543,6 @@ export default function Home() {
 
     setDetailItem(null);
 
-    setOpenMenuId(null);
 
     setMessage("");
 
@@ -587,7 +577,6 @@ export default function Home() {
 
     setDetailItem(null);
 
-    setOpenMenuId(null);
 
     setMessage(
       "기존 의뢰 내용을 복사했습니다. 필요한 내용을 수정한 후 저장하세요."
@@ -606,7 +595,6 @@ export default function Home() {
   function openDetail(item: Request) {
     setDetailItem(item);
 
-    setOpenMenuId(null);
   }
 
   /* =========================================
@@ -894,9 +882,6 @@ export default function Home() {
   return (
     <main
       className="min-h-screen bg-[#f4f6f8] text-gray-800"
-      onClick={() =>
-        setOpenMenuId(null)
-      }
     >
       {/* =====================================
           헤더
@@ -1191,8 +1176,7 @@ export default function Home() {
             메인 목록
         ===================================== */}
 
-        {!showForm &&
-          !showResultForm && (
+        {!showResultForm && (
             <>
               {/* =================================
                   통계
@@ -1837,82 +1821,6 @@ export default function Home() {
                                     </span>
                                   )}
 
-                                  <div className="relative">
-
-                                    <button
-                                      onClick={() =>
-                                        setOpenMenuId(
-                                          openMenuId ===
-                                            item.id
-                                            ? null
-                                            : item.id
-                                        )
-                                      }
-                                      className="rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm font-bold tracking-widest text-gray-500 hover:bg-gray-50"
-                                    >
-                                      •••
-                                    </button>
-
-                                    {openMenuId ===
-                                      item.id && (
-                                      <div
-                                        className="absolute right-0 top-9 z-30 w-32 overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
-                                        onClick={(e) =>
-                                          e.stopPropagation()
-                                        }
-                                      >
-
-                                        <button
-                                          onClick={() =>
-                                            openCopyForm(
-                                              item
-                                            )
-                                          }
-                                          className="block w-full px-4 py-2 text-left text-xs text-gray-700 hover:bg-gray-50"
-                                        >
-                                          복사
-                                        </button>
-
-                                        <button
-                                          onClick={() =>
-                                            openEditForm(
-                                              item
-                                            )
-                                          }
-                                          className="block w-full px-4 py-2 text-left text-xs text-gray-700 hover:bg-gray-50"
-                                        >
-                                          수정
-                                        </button>
-
-                                        {status ===
-                                          "폐기예정" && (
-                                          <button
-                                            onClick={() =>
-                                              disposeRequest(
-                                                item.id
-                                              )
-                                            }
-                                            className="block w-full px-4 py-2 text-left text-xs text-red-600 hover:bg-red-50"
-                                          >
-                                            폐기완료
-                                          </button>
-                                        )}
-
-                                        <button
-                                          onClick={() =>
-                                            deleteRequest(
-                                              item.id
-                                            )
-                                          }
-                                          className="block w-full px-4 py-2 text-left text-xs text-red-600 hover:bg-red-50"
-                                        >
-                                          삭제
-                                        </button>
-
-                                      </div>
-                                    )}
-
-                                  </div>
 
                                 </div>
 
