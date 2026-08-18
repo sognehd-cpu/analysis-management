@@ -987,258 +987,360 @@ export default function Home() {
         </div>
 
         {/* =====================================
-            검색 + 필터 + 정렬
-        ===================================== */}
+    검색 / 필터 / 정렬
+===================================== */}
 
-        <div className="mt-4 rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
-            {/* 검색 항목 */}
+<div className="mt-4 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
-            <select
-              value={searchField}
-              onChange={(e) => {
-                setSearchField(
-                  e.target.value
-                );
+  {/* ================================
+      검색
+  ================================= */}
 
-                setSearchText("");
-              }}
-              className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-            >
-              <option value="name">
-                이름
-              </option>
+  <div className="border-b border-gray-100 p-4">
 
-              <option value="lot">
-                LOT 번호
-              </option>
+    <div className="mb-3 flex items-center gap-2">
+      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-50 text-blue-600">
+        🔍
+      </div>
 
-              <option value="supplier">
-                공급처
-              </option>
+      <div>
+        <h3 className="text-sm font-bold text-gray-800">
+          검색
+        </h3>
 
-              <option value="request_date">
-                의뢰일자
-              </option>
+        <p className="text-[11px] text-gray-400">
+          원하는 항목을 선택하여 검색하세요.
+        </p>
+      </div>
+    </div>
 
-              <option value="analysis_completed_at">
-                분석완료일
-              </option>
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-[150px_1fr]">
 
-              <option value="note">
-                비고
-              </option>
+      {/* 검색 항목 */}
 
-              <option value="result">
-                판정
-              </option>
+      <div>
+        <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+          검색 항목
+        </label>
 
-              <option value="status">
-                상태
-              </option>
+        <select
+          value={searchField}
+          onChange={(e) => {
+            setSearchField(e.target.value);
+            setSearchText("");
+          }}
+          className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        >
+          <option value="name">
+            이름
+          </option>
 
-              <option value="all">
-                전체
-              </option>
-            </select>
+          <option value="lot">
+            LOT 번호
+          </option>
 
-            {/* 검색어 */}
+          <option value="supplier">
+            공급처
+          </option>
 
-            <div className="relative">
-              <input
-                type="text"
-                value={searchText}
-                onChange={(e) =>
-                  setSearchText(
-                    e.target.value
-                  )
-                }
-                placeholder="🔍 검색어를 입력하세요"
-                className="w-full rounded-md border border-gray-300 px-3 py-2 pr-16 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-100"
-              />
+          <option value="request_date">
+            의뢰일자
+          </option>
 
-              {searchText && (
-                <button
-                  onClick={() =>
-                    setSearchText("")
-                  }
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded bg-gray-100 px-2 py-1 text-xs text-gray-500 hover:bg-gray-200"
-                >
-                  초기화
-                </button>
-              )}
-            </div>
+          <option value="note">
+            비고
+          </option>
 
-            {/* 상태 */}
+          <option value="result">
+            판정
+          </option>
 
-            <select
-              value={filterStatus}
-              onChange={(e) =>
-                setFilterStatus(
-                  e.target.value
-                )
-              }
-              className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-            >
-              <option value="all">
-                전체 상태
-              </option>
+          <option value="status">
+            상태
+          </option>
 
-              <option value="분석대기">
-                분석대기
-              </option>
+          <option value="all">
+            전체
+          </option>
+        </select>
+      </div>
 
-              <option value="분석완료">
-                분석완료
-              </option>
+      {/* 검색어 */}
 
-              <option value="폐기예정">
-                폐기예정
-              </option>
+      <div>
+        <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+          검색어
+        </label>
 
-              <option value="폐기완료">
-                폐기완료
-              </option>
-            </select>
+        <div className="relative">
 
-            {/* 판정 */}
+          <input
+            type="text"
+            value={searchText}
+            onChange={(e) =>
+              setSearchText(e.target.value)
+            }
+            placeholder="검색어를 입력하세요"
+            className="h-10 w-full rounded-md border border-gray-300 px-3 pr-20 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          />
 
-            <select
-              value={filterResult}
-              onChange={(e) =>
-                setFilterResult(
-                  e.target.value
-                )
-              }
-              className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-            >
-              <option value="all">
-                전체 판정
-              </option>
-
-              <option value="합격">
-                합격
-              </option>
-
-              <option value="불합격">
-                불합격
-              </option>
-            </select>
-
-            {/* 시작일 */}
-
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-gray-500">
-                의뢰일자 시작
-              </label>
-
-              <input
-                type="date"
-                value={filterDateFrom}
-                onChange={(e) =>
-                  setFilterDateFrom(
-                    e.target.value
-                  )
-                }
-                className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-              />
-            </div>
-
-            {/* 종료일 */}
-
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-gray-500">
-                의뢰일자 종료
-              </label>
-
-              <input
-                type="date"
-                value={filterDateTo}
-                onChange={(e) =>
-                  setFilterDateTo(
-                    e.target.value
-                  )
-                }
-                className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-              />
-            </div>
-
-            {/* 정렬 */}
-
-            <select
-              value={sortOption}
-              onChange={(e) =>
-                setSortOption(
-                  e.target.value
-                )
-              }
-              className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-            >
-              <option value="request-newest">
-                최신 의뢰일자순
-              </option>
-
-              <option value="request-oldest">
-                오래된 의뢰일자순
-              </option>
-
-              <option value="name-asc">
-                이름순
-              </option>
-
-              <option value="lot-asc">
-                LOT 번호순
-              </option>
-
-              <option value="status">
-                상태순
-              </option>
-
-              <option value="disposal-asc">
-                폐기예정월 빠른 순
-              </option>
-
-              <option value="disposal-desc">
-                폐기예정월 늦은 순
-              </option>
-            </select>
-
-            {/* 필터 초기화 */}
-
+          {searchText && (
             <button
-              onClick={clearFilters}
-              className="rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
+              type="button"
+              onClick={() => setSearchText("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-500 hover:bg-gray-200"
             >
-              필터 초기화
+              지우기
             </button>
-          </div>
+          )}
 
-          {/* 검색 결과 */}
-
-          <div className="mt-3 flex justify-between border-t border-gray-100 pt-3 text-xs text-gray-500">
-            <span>
-              전체{" "}
-              <strong className="text-gray-800">
-                {requests.length}
-              </strong>
-              건
-            </span>
-
-            <span>
-              검색 결과{" "}
-              <strong className="text-blue-600">
-                {
-                  filteredAndSortedRequests.length
-                }
-              </strong>
-              건
-            </span>
-          </div>
         </div>
+      </div>
 
-        {/* =====================================
-            메시지
-        ===================================== */}
+    </div>
+
+  </div>
+
+
+  {/* ================================
+      필터
+  ================================= */}
+
+  <div className="border-b border-gray-100 bg-gray-50/60 p-4">
+
+    <div className="mb-3 flex items-center gap-2">
+
+      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-gray-100 text-gray-600">
+        ⚙
+      </div>
+
+      <div>
+        <h3 className="text-sm font-bold text-gray-800">
+          필터
+        </h3>
+
+        <p className="text-[11px] text-gray-400">
+          상태, 판정, 의뢰기간으로 결과를 좁힐 수 있습니다.
+        </p>
+      </div>
+
+    </div>
+
+
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+
+      {/* 상태 */}
+
+      <div>
+
+        <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+          상태
+        </label>
+
+        <select
+          className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          defaultValue="all"
+        >
+
+          <option value="all">
+            전체 상태
+          </option>
+
+          <option value="분석대기">
+            분석대기
+          </option>
+
+          <option value="분석완료">
+            분석완료
+          </option>
+
+          <option value="폐기예정">
+            폐기예정
+          </option>
+
+          <option value="폐기완료">
+            폐기완료
+          </option>
+
+        </select>
+
+      </div>
+
+
+      {/* 판정 */}
+
+      <div>
+
+        <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+          판정
+        </label>
+
+        <select
+          className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          defaultValue="all"
+        >
+
+          <option value="all">
+            전체 판정
+          </option>
+
+          <option value="합격">
+            합격
+          </option>
+
+          <option value="불합격">
+            불합격
+          </option>
+
+          <option value="pending">
+            미판정
+          </option>
+
+        </select>
+
+      </div>
+
+
+      {/* 시작일 */}
+
+      <div>
+
+        <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+          의뢰일자 시작
+        </label>
+
+        <input
+          type="date"
+          className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        />
+
+      </div>
+
+
+      {/* 종료일 */}
+
+      <div>
+
+        <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+          의뢰일자 종료
+        </label>
+
+        <input
+          type="date"
+          className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        />
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  {/* ================================
+      정렬 / 결과
+  ================================= */}
+
+  <div className="p-4">
+
+    <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+
+      {/* 정렬 */}
+
+      <div className="w-full md:w-[240px]">
+
+        <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+          정렬
+        </label>
+
+        <select
+          value={sortOption}
+          onChange={(e) =>
+            setSortOption(e.target.value)
+          }
+          className="h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        >
+
+          <option value="request-newest">
+            최신 의뢰일자순
+          </option>
+
+          <option value="request-oldest">
+            오래된 의뢰일자순
+          </option>
+
+          <option value="name-asc">
+            이름순
+          </option>
+
+          <option value="lot-asc">
+            LOT 번호순
+          </option>
+
+          <option value="status">
+            상태순
+          </option>
+
+          <option value="disposal-asc">
+            폐기예정월 빠른 순
+          </option>
+
+          <option value="disposal-desc">
+            폐기예정월 늦은 순
+          </option>
+
+        </select>
+
+      </div>
+
+
+      {/* 초기화 */}
+
+      <button
+        type="button"
+        onClick={() => {
+          setSearchText("");
+          setSearchField("name");
+          setSortOption("request-newest");
+        }}
+        className="h-10 rounded-md border border-gray-300 bg-white px-5 text-sm font-semibold text-gray-600 transition hover:border-gray-400 hover:bg-gray-50"
+      >
+        ↻ 필터 초기화
+      </button>
+
+    </div>
+
+
+    {/* 결과 요약 */}
+
+    <div className="mt-4 flex flex-col gap-2 border-t border-gray-100 pt-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+
+      <div className="text-gray-500">
+
+        전체{" "}
+        <strong className="font-bold text-gray-800">
+          {requests.length}
+        </strong>
+        건
+
+      </div>
+
+      <div>
+
+        검색 결과{" "}
+        <strong className="font-bold text-blue-600">
+          {filteredAndSortedRequests.length}
+        </strong>
+        건
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
 
         {message && (
           <div className="mt-3 whitespace-pre-line rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-sm">
