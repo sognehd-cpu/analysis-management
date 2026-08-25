@@ -255,48 +255,29 @@ export default function Home() {
 ========================================= */
 
 async function addRequest() {
-  // 필수값 확인
   if (!name.trim() || !lotNumber.trim() || !requestDate) {
     setMessage(
       "이름, LOT 번호, 의뢰일자는 필수입니다."
     );
-
     return;
   }
 
-  // 앞뒤 공백 제거
   const normalizedName = name.trim();
   const normalizedLotNumber = lotNumber.trim();
 
   /* =====================================
      이름 + LOT번호 중복 확인
-     둘 다 같은 경우에만 중복으로 판단
+
+     - 이름과 LOT번호가 둘 다 같은 경우만 중복
+     - 수정할 때는 현재 수정 중인 시료 제외
   ===================================== */
 
-  const { data: duplicateData, error: duplicateError } =
-    await supabase
-      .from("analysis_requests")
-      .select("id, name, lot_number")
-      .eq("name", normalizedName)
-      .eq("lot_number", normalizedLotNumber);
-
-  if (duplicateError) {
-    setMessage(
-      "중복 확인 실패: " +
-        duplicateError.message
-    );
-
-    return;
-  }
-
-  // 수정할 때는 현재 수정 중인 시료 자신은 제외
-  const duplicateItem = duplicateData?.find(
-    (item) => item.id !== editingId
+  const duplicateItem = requests.find(
+    (item) =>
+      item.id !== editingId &&
+      item.name.trim() === normalizedName &&
+      item.lot_number.trim() === normalizedLotNumber
   );
-
-  /* =====================================
-     중복 시 경고
-  ===================================== */
 
   if (duplicateItem) {
     const confirmed = window.confirm(
@@ -306,7 +287,6 @@ async function addRequest() {
       `그래도 등록하시겠습니까?`
     );
 
-    // 취소를 누르면 저장하지 않음
     if (!confirmed) {
       return;
     }
@@ -332,13 +312,10 @@ async function addRequest() {
       setMessage(
         "수정 실패: " + error.message
       );
-
       return;
     }
 
-    setMessage(
-      "분석의뢰가 수정되었습니다."
-    );
+    setMessage("분석의뢰가 수정되었습니다.");
   }
 
   /* =====================================
@@ -361,17 +338,14 @@ async function addRequest() {
       setMessage(
         "저장 실패: " + error.message
       );
-
       return;
     }
 
-    setMessage(
-      "분석의뢰가 저장되었습니다."
-    );
+    setMessage("분석의뢰가 저장되었습니다.");
   }
 
   /* =====================================
-     저장 후 화면 초기화
+     저장 후 초기화
   ===================================== */
 
   clearForm();
